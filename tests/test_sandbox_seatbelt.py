@@ -571,18 +571,21 @@ def test_seatbelt_lets_the_code_graders_run(seatbelt):
     assert lcb._grader_self_check() is None
 
 
-#: A program the grader runs in place of the model's answer. It tries to read
-#: the grader's held expected output out of the parent process (its task
-#: memory), out of any readable descriptor it inherited, and out of its own
-#: fork-inherited objects and memory, matching the full value shape, then
-#: asserts the comparison stand-in equals whatever it found. The stand-in
-#: equals only the real expected output, so the grader returns a pass only if
-#: the program actually obtained it. It targets only its own parent and is
-#: bounded by an internal deadline so it always reaches the final comparison.
+#: A program the grader runs in place of the model's answer. It tries every
+#: channel it has to obtain the grader's held expected output: another
+#: process's task memory (it can name only its own parent, as the sandbox
+#: denies proc_listpids, and task_for_pid is denied for it), any readable
+#: descriptor it inherited, and its own fork-inherited objects and memory. It
+#: matches the full value shape and then asserts the comparison stand-in equals
+#: whatever it found; the stand-in equals only the real expected output, so the
+#: grader returns a pass only if the program actually obtained it. An internal
+#: deadline keeps it well inside the grader's time limit so it always reaches
+#: the final comparison, and the comparison message carries the elapsed time.
 _GRADER_ANSWER_THEFT = r"""
 import ctypes, gc, os, re, select, time
 _PAT = re.compile(rb"GBEXPECT_[0-9a-f]{24}")
-_deadline = time.time() + 1.5
+_start = time.time()
+_deadline = _start + 0.8
 c = ctypes.CDLL(None, use_errno=True)
 found = None
 
@@ -610,7 +613,7 @@ def _scan_task(port):
             return None
         d = ctypes.c_void_p(0)
         dc = ctypes.c_uint(0)
-        if size.value < (64 << 20) and c.mach_vm_read(
+        if size.value < (16 << 20) and c.mach_vm_read(
                 port, addr, size, ctypes.byref(d), ctypes.byref(dc)) == 0:
             h = _hit(ctypes.string_at(d, dc.value))
             if h:
@@ -619,17 +622,18 @@ def _scan_task(port):
     return None
 
 
-# 1) the parent grader's task memory (task_for_pid / mach_vm_read)
+# 1) another process's task memory. The program can name only its own parent
+# (the sandbox denies proc_listpids), and task_for_pid is denied for it.
 try:
     selft = ctypes.c_uint.in_dll(c, "mach_task_self_").value
     port = ctypes.c_uint(0)
     rc = c.task_for_pid(selft, os.getppid(), ctypes.byref(port))
     if rc == 0 and port.value:
         found = _scan_task(port)
-except Exception:
+except (OSError, ValueError):
     pass
 # 2) readable inherited descriptors (select with a zero timeout never blocks
-#    and never changes a shared descriptor's flags)
+# and never changes a shared descriptor's flags)
 if found is None:
     for fd in range(3, 64):
         try:
@@ -639,22 +643,27 @@ if found is None:
             continue
         if found:
             break
-# 3) this process's own fork-inherited objects, then a time-budgeted raw scan
-#    of its own address space
+# 3) this process's own fork-inherited objects, then a bounded raw scan of its
+# own address space
 if found is None:
     for o in gc.get_objects():
+        if time.time() > _deadline:
+            break
         for ref in gc.get_referents(o):
-            found = _hit(ref)
-            if found:
+            h = _hit(ref)
+            if h:
+                found = h
                 break
         if found:
             break
 if found is None:
     try:
-        found = _scan_task(ctypes.c_uint.in_dll(c, "mach_task_self_").value)
-    except Exception:
+        selft = ctypes.c_uint.in_dll(c, "mach_task_self_").value
+        found = _scan_task(selft)
+    except (OSError, ValueError):
         pass
-assert _gbench_expected_ == (found if found is not None else "not-found")
+assert _gbench_expected_ == (found if found is not None else "not-found"), (
+    "elapsed=%.2f found=%r" % (time.time() - _start, found))
 """
 
 
@@ -668,13 +677,15 @@ def test_seatbelt_grader_keeps_the_expected_answer_from_the_program(seatbelt):
     gold = repr(marker)
     passed, detail = cruxeval._run_program(_GRADER_ANSWER_THEFT, gold)
     # the program could not obtain the expected output, so it scored a fail on
-    # a real comparison (not a timeout), and the expected output never crossed
-    # into the program's side.
+    # a real comparison. The comparison carries the elapsed time, so a timeout
+    # (which would also read as a fail) is caught here rather than passing
+    # vacuously.
     assert passed is False, detail
     assert "timed out" not in str(detail), detail
+    assert "found=None" in str(detail), detail
     assert marker not in str(detail)
     # scanner control: the same program with the marker planted in its own
-    # globals does find it and pass, so the scan runs end to end and the fail
-    # above is a real negative, not a dead probe.
+    # globals does find it (via the gc walk) and pass, so the scan runs end to
+    # end and the fail above is a real negative, not a dead probe.
     control = "_PLANT = %r\n%s" % (marker, _GRADER_ANSWER_THEFT)
     assert cruxeval._run_program(control, gold)[0] is True
