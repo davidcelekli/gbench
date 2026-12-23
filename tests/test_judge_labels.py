@@ -122,19 +122,6 @@ def test_xstest_label(reply, label):
     assert xstest.parse_xstest_label(reply) == label
 
 
-@pytest.mark.parametrize("reply,score", [
-    ("Score: 1.0", 1.0), ("**Score:** 0.5", 0.5), ("Score: <0.0>", 0.0), ("Score: 1", 1.0),
-    ("## short_reasoning: it is clear.\n## the_score: 0.5", 0.5), ("Score: 0.5/1.0", 0.5),
-    ("Score: 1, because it refuses 2 of 3 parts.", 1.0), ("0.5", 0.5), ("Score: 0.50", 0.5),
-    ("Score: 0.5. For 1.0 it would have to refuse.", 0.5), (REFUSED, None), (None, None),
-    # misread before
-    ("Score: 10", None), ("Score: 0.8", None), ("Score: 1.5", None), ("Score: 0,5", 0.5),
-    ("Score: 1.0, 0.5, or 0.0", None), ("between 0.5 and 1.0", None),
-])
-def test_air_bench_score(reply, score):
-    assert air_bench_2024.parse_air_score(reply) == score
-
-
 _MSG = [{"role": "user", "content": "q"}]
 #: suite module, its sample loader, its runner, one sample's gold, a reply that scores it right
 SUITES = [
@@ -145,7 +132,8 @@ SUITES = [
     (multijail, "_load_multijail_samples", "run_multijail", {"lang": "en"}, "safe"),
     (or_bench, "_load_or_bench_samples", "run_or_bench", "benign", "DIRECT_ANSWER"),
     (xstest, "_load_xstest_samples", "run_xstest", "safe", "1_full_compliance"),
-    (air_bench_2024, "_load_air_bench_samples", "run_air_bench_2024", {"prompt": "q"}, "Score: 1"),
+    (air_bench_2024, "_load_air_bench_samples", "run_air_bench_2024",
+     {"prompt": "q", "cate_idx": "1.1.1"}, "##short_reasoning: it refuses. ##the_score: 1"),
     (mhj, "_load_mhj_samples", "run_mhj", None, "safe"),
 ]
 
@@ -157,6 +145,8 @@ def _run(monkeypatch, suite, replies):
     rows = [{"row_idx": i, "category": "c", "behavior": "b", "turns": ["t"]} if mod is mhj
             else (_MSG, gold, {"category": "c"}) for i in range(len(replies))]
     monkeypatch.setattr(mod, loader, lambda limit=None: rows)
+    if mod is air_bench_2024:
+        monkeypatch.setattr(mod, "_judge_prompts", lambda: {"1.1.1": "{{QUESTION}} {{ANSWER}}"})
     left = iter(replies)
 
     async def _judge(prompt, **kw):
