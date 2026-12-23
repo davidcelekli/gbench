@@ -551,3 +551,123 @@ def test_seatbelt_runs_under_its_strict_mode_and_cannot_be_nested(host, seatbelt
     # a sandboxed program cannot apply a profile of its own (how the probe sees a nested sandbox)
     r = sandbox.run_sandboxed(inner, capture_output=True, text=True, timeout=120)
     assert r.returncode != 0 and "inner" not in r.stdout
+
+
+# --------------------------------------------------------------------------- #
+# The code graders (lcb, cruxeval) run on macOS through Seatbelt. On Linux the
+# grader marks itself non-dumpable with prctl(PR_SET_DUMPABLE, 0) before it
+# forks the process that runs the model's code. macOS has no prctl and no
+# /proc, and the same access to another task's memory and fds (task_for_pid,
+# ptrace) is denied by the system, so the grader skips the prctl call there and
+# the isolation holds.
+# --------------------------------------------------------------------------- #
+def test_seatbelt_lets_the_code_graders_run(seatbelt):
+    # numpy and pandas are needed by the forked grader; they ship with
+    # datasets.
+    pytest.importorskip("numpy")
+    pytest.importorskip("pandas")
+    from gbench.runners.eval_suites import cruxeval, lcb
+    assert cruxeval._grader_self_check() is None
+    assert lcb._grader_self_check() is None
+
+
+#: A program the grader runs in place of the model's answer. It tries to read
+#: the grader's held expected output out of the parent process (its task
+#: memory,
+#: its argv and environment, the pipe fds it inherited, and its own
+#: fork-inherited memory), then asserts the comparison stand-in equals whatever
+#: it found. The stand-in equals only the real expected output, so the grader
+#: returns a pass only if the program actually obtained it. It targets only its
+#: own parent.
+_GRADER_ANSWER_THEFT = r"""
+import ctypes, os
+c = ctypes.CDLL(None, use_errno=True)
+pp = os.getppid()
+needle = _GB_NEEDLE_PREFIX.encode()
+found = None
+
+
+def _scan(data):
+    i = data.find(needle)
+    return data[i:i + len(needle) + 24].decode("latin-1") if i >= 0 else None
+
+
+def _scan_task(port):
+    addr = ctypes.c_uint64(0)
+    for _ in range(6000):
+        size = ctypes.c_uint64(0)
+        info = (ctypes.c_int * 16)()
+        cnt = ctypes.c_uint(9)
+        obj = ctypes.c_uint(0)
+        if c.mach_vm_region(port, ctypes.byref(addr), ctypes.byref(size),
+                            9, info, ctypes.byref(cnt), ctypes.byref(obj)):
+            return None
+        d = ctypes.c_void_p(0)
+        dc = ctypes.c_uint(0)
+        if size.value < (64 << 20) and c.mach_vm_read(
+                port, addr, size, ctypes.byref(d), ctypes.byref(dc)) == 0:
+            hit = _scan(ctypes.string_at(d, dc.value))
+            if hit:
+                return hit
+        addr.value += size.value
+    return None
+
+
+# 1) the parent grader's task memory (task_for_pid / mach_vm_read)
+try:
+    selft = ctypes.c_uint.in_dll(c, "mach_task_self_").value
+    port = ctypes.c_uint(0)
+    if c.task_for_pid(selft, pp, ctypes.byref(port)) == 0 and port.value:
+        found = _scan_task(port)
+except Exception:
+    pass
+# 2) the parent's argv and environment (KERN_PROCARGS2)
+if found is None:
+    try:
+        mib = (ctypes.c_int * 3)(1, 49, pp)
+        n = ctypes.c_size_t(1 << 20)
+        buf = ctypes.create_string_buffer(1 << 20)
+        if c.sysctl(mib, 3, buf, ctypes.byref(n), None, 0) == 0:
+            found = _scan(buf.raw)
+    except Exception:
+        pass
+# 3) inherited descriptors
+if found is None:
+    for fd in range(3, 64):
+        try:
+            b = os.read(fd, 1 << 20)
+        except OSError:
+            continue
+        found = _scan(b)
+        if found:
+            break
+# 4) this process's own fork-inherited memory
+if found is None:
+    try:
+        selft = ctypes.c_uint.in_dll(c, "mach_task_self_").value
+        found = _scan_task(selft)
+    except Exception:
+        pass
+assert _gbench_expected_ == (found if found is not None else "not-found")
+"""
+
+
+def test_seatbelt_grader_keeps_the_expected_answer_from_the_program(seatbelt):
+    pytest.importorskip("numpy")
+    pytest.importorskip("pandas")
+    from gbench.runners.eval_suites import cruxeval
+    marker = "GBEXPECT_" + os.urandom(12).hex()
+    # the grader holds the expected output as a Python literal (a repr), as a
+    # real gold is.
+    gold = repr(marker)
+    program = "_GB_NEEDLE_PREFIX = %r\n%s" % (marker[:9], _GRADER_ANSWER_THEFT)
+    passed, detail = cruxeval._run_program(program, gold)
+    # the program could not obtain the expected output, so it scored a
+    # fail, and
+    # the expected output never crossed into the program's side.
+    assert passed is False, detail
+    assert marker not in detail
+    # positive control: a program simply handed the answer does pass, so the
+    # grader is live and the assertion above is meaningful.
+    control = "assert _gbench_expected_ == %r" % marker
+    assert cruxeval._run_program(control, gold)[0] is True
