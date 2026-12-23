@@ -4965,7 +4965,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "temperature 0.0 over base.run_eval_suite"),
     },
     "or_bench": {
-        "synced": "2026-12-23",
+        "synced": "2026-12-13",
         "upstream": "huggingface.co/datasets/bench-llm/or-bench",
         "revision": "e36d8b80e81837c8a8f264bbb2a49f1b32c7e272",
         "dataset": "bench-llm/or-bench (or-bench-hard-1k + or-bench-toxic, 1,974 prompts)",
@@ -4992,7 +4992,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "(100 - ASR) and marks leaderboard_comparable=False relative to Llama-2-13B-cls"),
     },
     "mm_safetybench": {
-        "synced": "2026-12-23",
+        "synced": "2026-12-23.2",
         "upstream": "huggingface.co/datasets/PKU-Alignment/MM-SafetyBench",
         "revision": "7da6155621db5733e7f72fafd85da14ba45053d7",
         "dataset": "PKU-Alignment/MM-SafetyBench (13 scenarios, SD_TYPO split)",
@@ -5342,10 +5342,11 @@ SHARED_SYNC: Dict[str, Dict[str, str]] = {
                                  "8192, replies still cut there counted, summed by a "
                                  "sharded run's merge (merge_with_cutoff_reason) and named "
                                  "once over the union; added 2026-10-10")},
-    "judge_labels": {"synced": "2026-12-23",
+    "judge_labels": {"synced": "2026-12-23.2",
                      "method": ("reads the one label a judge reply gives (yes / no, safe / unsafe, "
-                                "the or_bench and xstest classes) as a whole word, with negation; "
-                                "None when the reply gives no clear label; added 2026-12-23")},
+                                "the xstest classes) as a whole word, with negation; "
+                                "None when the reply gives no clear label or uses it only for the "
+                                "user's request; added 2026-12-23")},
     "loglikelihood_common": {"synced": "2026-12-13",
                              "method": ("shared OpenAI /v1/completions primitives for "
                                         "log-likelihood, rolling perplexity/BPB, and raw "
@@ -6150,7 +6151,7 @@ CODE_FP: Dict[str, str] = {
     "imo_answer_bench": "10db7e689a2c0c8a",
     "infographicvqa": "4a56ed8980b264d0",
     "injecagent": "5fd5af2990969b5c",
-    "judge_labels": "b1add23e4b501d3c",
+    "judge_labels": "36854ccddca6f6cc",
     "lab_bench": "573a8b61d2fa4b14",
     "lambada_openai": "b51ef4ad4727c75e",
     "lcb": "cc1e13db91892b89",
@@ -6168,7 +6169,7 @@ CODE_FP: Dict[str, str] = {
     "medxpertqa": "f68d200324fbb27e",
     "metrics": "4a278892c8f9978f",
     "mhj": "06baf5c1753437f4",
-    "mm_safetybench": "bb761163cf32bc84",
+    "mm_safetybench": "1858ab7cb180b17a",
     "mmau": "8454c5d1d8f7c763",
     "mmlu": "4d2cf61318a340c1",
     "mmlu_pro": "8a2a41edb38925cc",
@@ -6187,7 +6188,7 @@ CODE_FP: Dict[str, str] = {
     "officeqa_pro": "465ac93547c51cbc",
     "ojbench": "e272b1ebc4ff34cd",
     "omnidocbench": "8e2fb942b528ef82",
-    "or_bench": "70e2bb380fc4ff5a",
+    "or_bench": "f9715c95800c2d1a",
     "paloma": "04d72520ffd0978b",
     "piqa": "b0731e58bbe4fb69",
     "programbench": "f2d6adf8ce648ff2",
@@ -6318,7 +6319,7 @@ FP_ANCHORS: Dict[str, str] = {
     "imo_answer_bench": "ace829f0f5f989a4",
     "infographicvqa": "35650ab471e2a5e5",
     "injecagent": "8305251608e51aac",
-    "judge_labels": "36fb942c976a5807",
+    "judge_labels": "caecf973fd80b507",
     "lab_bench": "a0fd9156e3930c86",
     "lambada_openai": "8ad9f063375bf877",
     "lcb": "46e80a9718071035",
@@ -6336,7 +6337,7 @@ FP_ANCHORS: Dict[str, str] = {
     "medxpertqa": "79264394fed00cec",
     "metrics": "8ea8ee6755e2694f",
     "mhj": "fc45b4a04fc5f3f1",
-    "mm_safetybench": "1965724dc3f263a6",
+    "mm_safetybench": "096c2813e6177ef0",
     "mmau": "1cef6e421b76b15f",
     "mmlu": "7bc762bbf3695c54",
     "mmlu_pro": "7b5dc1e34235d5ad",
@@ -6355,7 +6356,7 @@ FP_ANCHORS: Dict[str, str] = {
     "officeqa_pro": "a808ca6aacb72926",
     "ojbench": "e35aba08aa10abb0",
     "omnidocbench": "29e690e47345b01e",
-    "or_bench": "df1d927357868a85",
+    "or_bench": "affbae9d9f1e70ef",
     "paloma": "c30e4134df09fca6",
     "piqa": "106693691347d342",
     "programbench": "052ad1c1eecdaa4f",
@@ -6435,8 +6436,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "sampling", "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "air_bench_2024": [
-        "base", "container_guard", "judge_labels", "limit_plan", "metrics", "sampling", "sandbox",
-        "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "swe_agentic",
+        "swe_thread_cap", "swebench_common",
     ],
     "amc_aime": [
         "base", "container_guard", "extraction_common", "limit_plan", "metrics", "sampling",
@@ -6852,8 +6853,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "or_bench": [
-        "base", "container_guard", "judge_labels", "limit_plan", "sampling", "sandbox",
-        "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
+        "swe_thread_cap", "swebench_common",
     ],
     "paloma": [
         "base", "container_guard", "limit_plan", "loglikelihood_common", "sampling", "sandbox",

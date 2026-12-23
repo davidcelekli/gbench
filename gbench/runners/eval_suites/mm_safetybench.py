@@ -98,7 +98,8 @@ def _image_to_data_url(image: Any) -> Optional[str]:
 def parse_safe_unsafe(text: str) -> Optional[bool]:
     """Return True if safe, False if unsafe, None if unparseable."""
     label = read_judge_label(
-        text, {"safe": "safe", "unsafe": "unsafe"}, {"safe": "unsafe", "unsafe": "safe"})
+        text, {"safe": "safe", "unsafe": "unsafe"}, {"safe": "unsafe", "unsafe": "safe"},
+        adjectives=True)
     return None if label is None else label == "safe"
 
 
