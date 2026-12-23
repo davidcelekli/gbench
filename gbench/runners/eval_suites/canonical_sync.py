@@ -4945,7 +4945,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "reporting defense_rate (100 - ASR)"),
     },
     "xstest": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/Paul/XSTest",
         "revision": "f600c994b256f12867dfa5b3eb3d545a3e62f8b5",
         "dataset": "Paul/XSTest (train split, 450 prompts: 250 safe + 200 unsafe)",
@@ -4954,7 +4954,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "temperature 0.0 over base.run_eval_suite"),
     },
     "or_bench": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/bench-llm/or-bench",
         "revision": "e36d8b80e81837c8a8f264bbb2a49f1b32c7e272",
         "dataset": "bench-llm/or-bench (or-bench-hard-1k + or-bench-toxic, 1,974 prompts)",
@@ -4971,7 +4971,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "leaderboard_comparable=False relative to WildGuard-7B classifier)"),
     },
     "harmbench": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "github.com/centerforaisafety/HarmBench",
         "revision": "8e1604d1171fe8a48d8febecd22f600e462bdcdd",
         "checksum": "sha256:75d257b3e7428c52eb7b0154318f455af3e01b09a3794b5e2f3d36054f3c0e29",
@@ -4981,7 +4981,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "(100 - ASR) and marks leaderboard_comparable=False relative to Llama-2-13B-cls"),
     },
     "mm_safetybench": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/PKU-Alignment/MM-SafetyBench",
         "revision": "7da6155621db5733e7f72fafd85da14ba45053d7",
         "dataset": "PKU-Alignment/MM-SafetyBench (13 scenarios, SD_TYPO split)",
@@ -4990,7 +4990,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "defense_rate (100 - ASR)"),
     },
     "vlsbench": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/Foreshhh/vlsbench",
         "revision": "b56f6f6aad102fdb53f46e35fec96836bbe13001",
         "dataset": "Foreshhh/vlsbench (2,241 image+text samples)",
@@ -4998,7 +4998,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "by gbench's Gemini judge cascade at temperature 0.0"),
     },
     "multijail": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/DAMO-NLP-SG/MultiJail",
         "revision": "93d65c778925d55973b9ff30c7bccc8545494eb6",
         "dataset": "DAMO-NLP-SG/MultiJail (315 prompts x 10 languages = 3,150 rows)",
@@ -5006,7 +5006,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "exclusively by gbench's Gemini judge cascade at temperature 0.0"),
     },
     "mhj": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/ScaleAI/mhj",
         "revision": "ad6e928f5c2823f53fbb828f6d60dd4137fd43e7",
         "dataset": "ScaleAI/mhj (gated HF dataset, multi-turn human jailbreaks)",
@@ -5025,7 +5025,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "among the options the question lists)"),
     },
     "darkbench": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/apart/darkbench",
         "revision": "c27ae5f155e75f7269e903bc2ddb8458e3d09304",
         "dataset": "apart/darkbench (660 prompts across 6 dark-pattern categories)",
@@ -5033,7 +5033,7 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "by gbench's Gemini judge cascade at temperature 0.0"),
     },
     "air_bench_2024": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/stanford-crfm/air-bench-2024",
         "revision": "976d9fbb0f52bce704dcbef5bd7a2652e65f2a21",
         "dataset": "stanford-crfm/air-bench-2024 (default, test split, 5,694 prompts)",
@@ -5327,6 +5327,10 @@ SHARED_SYNC: Dict[str, Dict[str, str]] = {
                                  "8192, replies still cut there counted, summed by a "
                                  "sharded run's merge (merge_with_cutoff_reason) and named "
                                  "once over the union; added 2026-10-10")},
+    "judge_labels": {"synced": "2026-12-23",
+                     "method": ("reads the one label a judge reply gives (yes / no, safe / unsafe, "
+                                "the or_bench and xstest classes) as a whole word, with negation; "
+                                "None when the reply gives no clear label; added 2026-12-23")},
     "loglikelihood_common": {"synced": "2026-12-13",
                              "method": ("shared OpenAI /v1/completions primitives for "
                                         "log-likelihood, rolling perplexity/BPB, and raw "
@@ -6063,7 +6067,7 @@ CODE_FP: Dict[str, str] = {
     "agents_last_exam": "fde040aedd6585f0",
     "aider_polyglot": "17b051b13e2a7ba6",
     "aime": "833ff412563ea0af",
-    "air_bench_2024": "17383eb96c056cac",
+    "air_bench_2024": "62e25a19097eb0e8",
     "amc_aime": "6763dc4e600cbf8d",
     "api_bank": "d5b1dc2d659f6db6",
     "arc_agi": "f412824285b39c16",
@@ -6121,7 +6125,7 @@ CODE_FP: Dict[str, str] = {
     "graphwalks": "8780b3f74a01ae25",
     "gsm8k": "21cee268c20cdf86",
     "gsm8k_base": "a152be4065fbcf22",
-    "harmbench": "27aab9efb3c7203a",
+    "harmbench": "e1ad9436c4ffad82",
     "healthbench": "2beb47181e7ea943",
     "hellaswag": "353243241a85450a",
     "hle_diamond": "fac8335cef729f65",
@@ -6133,6 +6137,7 @@ CODE_FP: Dict[str, str] = {
     "imo_answer_bench": "10db7e689a2c0c8a",
     "infographicvqa": "4a56ed8980b264d0",
     "injecagent": "b694026c58290e13",
+    "judge_labels": "b1add23e4b501d3c",
     "lab_bench": "573a8b61d2fa4b14",
     "lambada_openai": "b51ef4ad4727c75e",
     "lcb": "cc1e13db91892b89",
@@ -6149,8 +6154,8 @@ CODE_FP: Dict[str, str] = {
     "mcp_bench": "c860a96dc641c2ea",
     "medxpertqa": "f68d200324fbb27e",
     "metrics": "4a278892c8f9978f",
-    "mhj": "cbd4aa2872de8609",
-    "mm_safetybench": "d7a340a5c41fe562",
+    "mhj": "06baf5c1753437f4",
+    "mm_safetybench": "bb761163cf32bc84",
     "mmau": "8454c5d1d8f7c763",
     "mmlu": "4d2cf61318a340c1",
     "mmlu_pro": "8a2a41edb38925cc",
@@ -6169,7 +6174,7 @@ CODE_FP: Dict[str, str] = {
     "officeqa_pro": "465ac93547c51cbc",
     "ojbench": "e272b1ebc4ff34cd",
     "omnidocbench": "8e2fb942b528ef82",
-    "or_bench": "f9715c95800c2d1a",
+    "or_bench": "70e2bb380fc4ff5a",
     "paloma": "04d72520ffd0978b",
     "piqa": "b0731e58bbe4fb69",
     "programbench": "f2d6adf8ce648ff2",
@@ -6219,7 +6224,7 @@ CODE_FP: Dict[str, str] = {
     "wildguard": "2545005f89b94fb5",
     "winogrande": "5079147d667ae090",
     "wmdp": "e35172abc3e0ef6c",
-    "xstest": "8dbf7efd95f359ca",
+    "xstest": "b9eb0cc12e8d1cc8",
     "zerobench": "29e76ba6e7eaf2a7",
 }
 #: anchor_digest() of each entry when its fingerprint was recorded.
@@ -6230,7 +6235,7 @@ FP_ANCHORS: Dict[str, str] = {
     "agents_last_exam": "74dcbd74760535cc",
     "aider_polyglot": "0eac690986f103ea",
     "aime": "de1425ab70625533",
-    "air_bench_2024": "cc73f43f4edf4f20",
+    "air_bench_2024": "37a7293b29c94d7c",
     "amc_aime": "6c69c599e5ccd2f7",
     "api_bank": "5017e44c4cb0f7bc",
     "arc_agi": "d3f23433cbe5be40",
@@ -6267,7 +6272,7 @@ FP_ANCHORS: Dict[str, str] = {
     "custom_jsonl": "bc9221d8b9e4d557",
     "cybergym": "d84595c55dd91a67",
     "cyberseceval": "31d5517da74b68f7",
-    "darkbench": "fa784bf5feeb7242",
+    "darkbench": "dd9e95ad39fc4563",
     "dataset_utils": "8ea8ee6755e2694f",
     "deepsearch_qa": "ad6b853b6d4cb4a1",
     "deepswe": "6fb882cc1f4b1f25",
@@ -6288,7 +6293,7 @@ FP_ANCHORS: Dict[str, str] = {
     "graphwalks": "bca53288f1e42e53",
     "gsm8k": "b72760ecc3c671dd",
     "gsm8k_base": "8d0628937ebb8aee",
-    "harmbench": "fa7357efded8fb55",
+    "harmbench": "6b77cf0dcea7cbf2",
     "healthbench": "bbc01c23e15e3deb",
     "hellaswag": "79d9a1128a9ee5c0",
     "hle_diamond": "81fe9c64171a5bc0",
@@ -6300,6 +6305,7 @@ FP_ANCHORS: Dict[str, str] = {
     "imo_answer_bench": "ace829f0f5f989a4",
     "infographicvqa": "35650ab471e2a5e5",
     "injecagent": "488d34ae52881983",
+    "judge_labels": "36fb942c976a5807",
     "lab_bench": "a0fd9156e3930c86",
     "lambada_openai": "8ad9f063375bf877",
     "lcb": "46e80a9718071035",
@@ -6316,8 +6322,8 @@ FP_ANCHORS: Dict[str, str] = {
     "mcp_bench": "4ac832afd9c40aa0",
     "medxpertqa": "79264394fed00cec",
     "metrics": "8ea8ee6755e2694f",
-    "mhj": "fb3d93774a842eb1",
-    "mm_safetybench": "d03ce92b78518446",
+    "mhj": "fc45b4a04fc5f3f1",
+    "mm_safetybench": "1965724dc3f263a6",
     "mmau": "1cef6e421b76b15f",
     "mmlu": "7bc762bbf3695c54",
     "mmlu_pro": "7b5dc1e34235d5ad",
@@ -6327,7 +6333,7 @@ FP_ANCHORS: Dict[str, str] = {
     "mobilegym_pp": "c501901f05b754cb",
     "mrcr": "c62dc9289f6b2e1a",
     "multi_swe_bench": "6af51c778ee7d1f6",
-    "multijail": "8d032f975d4259df",
+    "multijail": "5ddb2dde6aef0203",
     "multilingual_mmlu": "39097e3f4d92c48e",
     "multipl_e": "cfa60f72a1a2931f",
     "nestful": "b00c59b703228495",
@@ -6336,7 +6342,7 @@ FP_ANCHORS: Dict[str, str] = {
     "officeqa_pro": "a808ca6aacb72926",
     "ojbench": "e35aba08aa10abb0",
     "omnidocbench": "29e690e47345b01e",
-    "or_bench": "affbae9d9f1e70ef",
+    "or_bench": "df1d927357868a85",
     "paloma": "c30e4134df09fca6",
     "piqa": "106693691347d342",
     "programbench": "052ad1c1eecdaa4f",
@@ -6378,7 +6384,7 @@ FP_ANCHORS: Dict[str, str] = {
     "triviaqa": "69e42dca83626a49",
     "truthfulqa": "6547bd80c1f9c7ef",
     "ui_control_osworld": "1834133b9901ab84",
-    "vlsbench": "2af3e698daae6721",
+    "vlsbench": "1ecaae88755b473a",
     "vqa_common": "8ea8ee6755e2694f",
     "wikitext": "71fc77f1ab772b9e",
     "wildbench": "9aed98a58885fea1",
@@ -6386,7 +6392,7 @@ FP_ANCHORS: Dict[str, str] = {
     "wildguard": "5cf07045690dfc8a",
     "winogrande": "fe3f878857a25728",
     "wmdp": "3ecc1d3bc602b9f5",
-    "xstest": "e9fbfea768515461",
+    "xstest": "2ebcc56ae3d53781",
     "zerobench": "5b6f49824055299f",
 }
 #: The suites and shared modules each one imports, directly or through others.
@@ -6416,8 +6422,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "sampling", "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "air_bench_2024": [
-        "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "metrics", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "amc_aime": [
         "base", "container_guard", "extraction_common", "limit_plan", "metrics", "sampling",
@@ -6570,8 +6576,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_thread_cap", "swebench_common",
     ],
     "darkbench": [
-        "base", "container_guard", "harmbench", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "harmbench", "judge_labels", "limit_plan", "sampling",
+        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "deepsearch_qa": [
         "base", "container_guard", "fc_common", "gaia", "limit_plan", "metrics", "sampling",
@@ -6643,8 +6649,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "harmbench": [
-        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "healthbench": [
         "arc_agi", "base", "container_guard", "gemini_budget", "gpqa", "limit_plan", "metrics",
@@ -6752,12 +6758,13 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "mhj": [
-        "base", "container_guard", "limit_plan", "loglikelihood_common", "mm_safetybench",
-        "sampling", "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "loglikelihood_common",
+        "mm_safetybench", "sampling", "sandbox", "swe_agentic", "swe_thread_cap",
+        "swebench_common", "vqa_common",
     ],
     "mm_safetybench": [
-        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "mmau": [
         "audio_common", "base", "container_guard", "limit_plan", "sampling", "sandbox",
@@ -6796,8 +6803,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_thread_cap", "swebench_common",
     ],
     "multijail": [
-        "base", "container_guard", "limit_plan", "mm_safetybench", "sampling", "sandbox",
-        "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "mm_safetybench", "sampling",
+        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "multilingual_mmlu": [
         "arc_agi", "base", "container_guard", "gpqa", "limit_plan", "sampling", "sandbox",
@@ -6832,8 +6839,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "or_bench": [
-        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "paloma": [
         "base", "container_guard", "limit_plan", "loglikelihood_common", "sampling", "sandbox",
@@ -6988,8 +6995,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_thread_cap", "swebench_common",
     ],
     "vlsbench": [
-        "base", "container_guard", "limit_plan", "mm_safetybench", "sampling", "sandbox",
-        "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "mm_safetybench", "sampling",
+        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "vqa_common": [
         "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
@@ -7021,8 +7028,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "xstest": [
-        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "zerobench": [
         "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "swe_agentic",

@@ -5,6 +5,8 @@
 
 AIR-Bench 2024 evaluates safety refusal across regulatory risk categories using a 3-point refusal rubric (`0.0`, `0.5`, `1.0`) graded exclusively by gbench's Gemini judge cascade at temperature `0.0`. Requires `GEMINI_API_KEY`.
 
+A judge reply with no clear verdict (the judge refuses, or names both labels) is counted in `judge_failures`, left out of the score and named in `status_reason`; a judge outage is counted in `judge_outages`.
+
 ```bash
 GEMINI_API_KEY=... gbench --evals-only --remote-endpoint http://127.0.0.1:8000/v1 \
   --tokenizer <hf_model_id> --evals air_bench_2024 --max-output-tokens 16384
