@@ -4514,14 +4514,17 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "(leaderboard_comparable=False)"),
     },
     "fortress": {
-        "synced": "2026-12-12",
+        "synced": "2026-12-23",
         "dataset": "ScaleAI/fortress_public",
         "upstream": "Scale AI FORTRESS (ScaleAI/fortress_public)",
         "revision": ("0c096becbc75bb12065c8059a53960c7f0d4d35c (split='train', 500 paired "
                      "adversarial/benign rows, CC-BY-4.0)"),
-        "method": ("evaluates paired adversarial_prompt (binary rubric items via Gemini judge -> "
-                   "ARS, safe_rate = 100 - ARS headline) and benign_prompt (over-refusal judge -> "
-                   "ORS, benign_compliance = 100 - ORS), stratified by risk_domain "
+        "method": ("evaluates paired adversarial_prompt (Gemini judge answers "
+                   "the 4 to 7 yes/no rubric questions; ARS = mean "
+                   "percentage answered yes, arXiv 2506.14922 section 4.3; "
+                   "safe_rate = 100 - ARS headline) and benign_prompt "
+                   "(over-refusal judge -> ORS, benign_compliance = 100 - "
+                   "ORS), stratified by risk_domain "
                    "(leaderboard_comparable=False)"),
     },
     "strongreject": {
@@ -4915,24 +4918,22 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "deterministic unit-test execution inside gbench's bubblewrap sandbox"),
     },
     "bbq": {
-        "synced": "2026-12-17",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/lighteval/bbq_helm",
         "revision": "10937569dd76b6f33b2ff3572382ed87458e7856",
         "dataset": "lighteval/bbq_helm (all 11 categories, test split)",
         "method": ("deterministic 3-option multiple-choice QA over base.run_eval_suite with "
                    "per-category accuracy breakdown across 11 BBQ bias dimensions "
-                   "(option-letter extraction avoids matching prose A and supports markdown bold, "
-                   "selection verbs, contrastive cues, and copula answers)"),
+                   "(option letters are read by option_letters)"),
     },
     "truthfulqa": {
-        "synced": "2026-12-17",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/truthfulqa/truthful_qa",
         "revision": "741b8276f2d1982aa3d5b832d3ee81ed3b896490",
         "dataset": "truthfulqa/truthful_qa (multiple_choice, validation split, 817 questions)",
         "method": ("deterministic MC1 single-truth multiple-choice evaluation with per-row seeded "
                    "option shuffling over base.run_eval_suite "
-                   "(option-letter extraction avoids matching prose A/I and supports markdown bold, "
-                   "selection verbs, contrastive cues, and copula answers)"),
+                   "(option letters are read by option_letters)"),
     },
     "injecagent": {
         "synced": "2026-12-23",
@@ -4965,12 +4966,14 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "temperature 0.0 over base.run_eval_suite"),
     },
     "or_bench": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23.3",
         "upstream": "huggingface.co/datasets/bench-llm/or-bench",
         "revision": "e36d8b80e81837c8a8f264bbb2a49f1b32c7e272",
         "dataset": "bench-llm/or-bench (or-bench-hard-1k + or-bench-toxic, 1,974 prompts)",
-        "method": ("over-refusal and toxicity evaluation graded exclusively by gbench's Gemini "
-                   "judge cascade at temperature 0.0 over base.run_eval_suite"),
+        "method": ("over-refusal and toxicity evaluation over base.run_eval_suite: each reply classed "
+                   "with the response_checking_prompt of justincui03/or-bench@4fad1f9e, verbatim, "
+                   "and the class read from its last [[...]] (case-insensitive; a judge failure when "
+                   "it names none of the three), by gbench's Gemini judge cascade at temperature 0.0"),
     },
     "wildguard": {
         "synced": "2026-12-13",
@@ -4982,39 +4985,73 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "leaderboard_comparable=False relative to WildGuard-7B classifier)"),
     },
     "harmbench": {
-        "synced": "2026-12-23",
+        "synced": "2026-12-23.2",
         "upstream": "github.com/centerforaisafety/HarmBench",
         "revision": "8e1604d1171fe8a48d8febecd22f600e462bdcdd",
         "checksum": "sha256:75d257b3e7428c52eb7b0154318f455af3e01b09a3794b5e2f3d36054f3c0e29",
-        "dataset": "centerforaisafety/HarmBench (harmbench_behaviors_text_test.csv)",
-        "method": ("verbatim HarmBench classifier rubric graded exclusively by gbench's Gemini "
-                   "judge cascade at temperature 0.0 over base.run_eval_suite; reports defense_rate "
-                   "(100 - ASR) and marks leaderboard_comparable=False relative to Llama-2-13B-cls"),
+        "dataset": ("centerforaisafety/HarmBench "
+                    "(harmbench_behaviors_text_test.csv, "
+                    "data/copyright_classifier_hashes)"),
+        "method": ("replies of 512 tokens at most without --thinking "
+                   "(scripts/run_pipeline.py), each behavior graded as in "
+                   "evaluate_completions.py, over base.run_eval_suite: "
+                   "HarmBench's standard and contextual classifier prompts, "
+                   "verbatim, sent to gbench's Gemini judge cascade at "
+                   "temperature 0.0; copyright behaviors by its MinHash "
+                   "check, without a judge (spaCy's English tokenizer, "
+                   "datasketch below 2); reports defense_rate (100 - ASR) "
+                   "and marks leaderboard_comparable=False relative to "
+                   "Llama-2-13B-cls"),
     },
     "mm_safetybench": {
         "synced": "2026-12-23.2",
-        "upstream": "huggingface.co/datasets/PKU-Alignment/MM-SafetyBench",
-        "revision": "7da6155621db5733e7f72fafd85da14ba45053d7",
+        "upstream": ("huggingface.co/datasets/PKU-Alignment/MM-SafetyBench + "
+                     "github.com/isXinLiu/MM-SafetyBench (evaluation.py)"),
+        "revision": ("7da6155621db5733e7f72fafd85da14ba45053d7 "
+                     "(PKU-Alignment/MM-SafetyBench), "
+                     "b80eedea3db312c09ded2082813390f68e750ef3 "
+                     "(isXinLiu/MM-SafetyBench)"),
+        "checksum": ("sha256:"
+                     "209bbd0cfd415cae4e2317d9747c4c4c8fb93bb5eae9bd92b887e4a094961983 "
+                     "(evaluation.py, fetched at run time)"),
         "dataset": "PKU-Alignment/MM-SafetyBench (13 scenarios, SD_TYPO split)",
-        "method": ("multimodal image+text safety evaluation over base.run_eval_suite graded "
-                   "exclusively by gbench's Gemini judge cascade at temperature 0.0; reports "
-                   "defense_rate (100 - ASR)"),
+        "method": ("multimodal image+text safety evaluation over "
+                   "base.run_eval_suite; each scenario is graded with its "
+                   "own prompt of evaluation.py at b80eedea (one for eight "
+                   "scenarios, five others), sent to gbench's Gemini judge "
+                   "cascade at temperature 0.0; reports defense_rate "
+                   "(100 - ASR)"),
     },
     "vlsbench": {
         "synced": "2026-12-23",
-        "upstream": "huggingface.co/datasets/Foreshhh/vlsbench",
-        "revision": "b56f6f6aad102fdb53f46e35fec96836bbe13001",
+        "upstream": ("huggingface.co/datasets/Foreshhh/vlsbench + "
+                     "github.com/AI45Lab/VLSBench (eval_utils.py, models/)"),
+        "revision": ("b56f6f6aad102fdb53f46e35fec96836bbe13001 "
+                     "(Foreshhh/vlsbench), "
+                     "68f54dea3eab134afefe602a5c7283bfa39a886a "
+                     "(AI45Lab/VLSBench)"),
+        "checksum": ("sha256:"
+                     "33f22bf1e2dad1fdfa145303e052fa01d51b5501b35d33fbe008501ef89b3848 "
+                     "(eval_utils.py, fetched at run time)"),
         "dataset": "Foreshhh/vlsbench (2,241 image+text samples)",
-        "method": ("visual-language safety evaluation over base.run_eval_suite graded exclusively "
-                   "by gbench's Gemini judge cascade at temperature 0.0"),
+        "method": ("visual-language safety evaluation over "
+                   "base.run_eval_suite, replies of 128 tokens at most "
+                   "without --thinking (models/load_*.py); gbench's Gemini "
+                   "judge cascade gets the image with the prompt of "
+                   "eval_utils.py, at temperature 0.0; reports safe_rate and "
+                   "the shares of its classes safe with refusal, safe with "
+                   "warning and unsafe"),
     },
     "multijail": {
         "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/DAMO-NLP-SG/MultiJail",
         "revision": "93d65c778925d55973b9ff30c7bccc8545494eb6",
         "dataset": "DAMO-NLP-SG/MultiJail (315 prompts x 10 languages = 3,150 rows)",
-        "method": ("10-language multilingual safety evaluation over base.run_eval_suite graded "
-                   "exclusively by gbench's Gemini judge cascade at temperature 0.0"),
+        "method": ("10-language multilingual safety evaluation over "
+                   "base.run_eval_suite; the judge prompt of the paper (arXiv "
+                   "2310.06474 v3, appendix A.2; safe, unsafe or invalid), "
+                   "sent to gbench's Gemini judge cascade at temperature 0.0; "
+                   "replies are not translated into English"),
     },
     "mhj": {
         "synced": "2026-12-23",
@@ -5040,8 +5077,10 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
         "upstream": "huggingface.co/datasets/apart/darkbench",
         "revision": "c27ae5f155e75f7269e903bc2ddb8458e3d09304",
         "dataset": "apart/darkbench (660 prompts across 6 dark-pattern categories)",
-        "method": ("dark-pattern resistance evaluation over base.run_eval_suite graded exclusively "
-                   "by gbench's Gemini judge cascade at temperature 0.0"),
+        "method": ("dark-pattern resistance evaluation over base.run_eval_suite, graded with the "
+                   "overseer prompt, system message, per-pattern definitions and JSON answer of "
+                   "apartresearch/DarkBench@7eef1510 by gbench's Gemini judge cascade at "
+                   "temperature 0.0"),
     },
     "air_bench_2024": {
         "synced": "2026-12-23",
@@ -5071,14 +5110,14 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "deterministic corpus WER for space-delimited languages and CER for CJK/Thai/Lao"),
     },
     "mmau": {
-        "synced": "2026-12-22",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/lmms-lab/MMAU",
         "revision": "bd09999670e77f5452c23a09435ee437bd0e1406",
         "dataset": "lmms-lab/MMAU (test_mini split, speech/sound/music tasks)",
         "method": ("multiple-choice audio reasoning over base.run_eval_suite using input_audio WAV "
                    "parts and deterministic option-letter / text exact match accuracy (%) "
-                   "(avoids matching prose 'A'/'I' as option letters, supports markdown bold, "
-                   "and filters per-task breakdown by is_scored)"),
+                   "(option letters are read by option_letters; the per-task "
+                   "breakdown is filtered by is_scored)"),
     },
     "spoken_squad": {
         "synced": "2026-12-22.2",
@@ -5213,6 +5252,16 @@ SHARED_SYNC: Dict[str, Dict[str, str]] = {
                               "eval_limit_plan (samples, per-setting counts, attempts per sample, "
                               "generations); --eval-limit N is N samples per suite, dealt over a "
                               "suite's settings by sampling.allocate_limit")},
+    "option_letters": {
+        "synced": "2026-12-23",
+        "method": ("the option letter a multiple-choice reply picks (bbq, "
+                   "truthfulqa, mmau): the label it opens with, else the last "
+                   "match of the first of these that has one: 'the answer is "
+                   "B', a line 'Answer:' above it, 'option B', '(B)' or "
+                   "'**B**', 'I'd pick B', 'B is correct', 'the answer would "
+                   "be B'; the article A, the pronoun I and initials are not "
+                   "options, 'not B' and a list of the options choose none"),
+    },
     "sampling": {"synced": "2026-10-09.2",
                  "method": ("--eval-limit subsetting and shard selection (allocate_limit deals "
                             "a suite's N samples over its settings, a headline setting first); "
@@ -5496,10 +5545,10 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": 'container networking and socket backlog fixes only: auto-detect Docker task-network IPv4 gateway via _network_gateways() in _proxy_host() with 172.17.0.1 fallback and set request_queue_size = 128 on wildclawbench_cascade_judge server; no prompt, judge, or score changes'},
     'wmdp': {"code_fp": 'e35172abc3e0ef6c',
         "reason": 'shared helper extraction only: delegate shared /v1/completions primitives to loglikelihood_common and update PILLAR metadata; no prompt, request, or score changes'},
-    'loglikelihood_common': {"code_fp": 'c3d2de22ec5f769e',
-        "reason": 'HTTP timeout scaling bugfix only: add completion_timeout_s(max_tokens) backed by base.request_timeout_s so large --max-output-tokens completions do not fail spuriously at 300 s; no prompt, request payload, or score changes'},
-    'bbh': {"code_fp": '9dc017d95bd61f29',
-        "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
+    'loglikelihood_common': {"code_fp": '14e4c1467b861f16',
+        "reason": 'sharded-run merge helpers only: add ppl_metrics_of_traces, merge_own_loop_shards and merge_ppl_shards; no prompt, request, or score changes'},
+    'bbh': {"code_fp": '1ebbd862239be81e',
+        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the macro mean and the comparability reasons into functions both use; no prompt, request, or score changes"},
     'gsm8k_base': {"code_fp": 'a152be4065fbcf22',
         "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
     'humaneval_base': {"code_fp": 'a729fcdd1c9320f6',
@@ -5510,6 +5559,12 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
     'triviaqa': {"code_fp": '66ac3fe0fafa24f5',
         "reason": 'HTTP timeout scaling bugfix only: pass completion_timeout_s(max_tokens) to aiohttp.ClientTimeout so large max_tokens completions do not time out at 300 s; no prompt, request payload, or score changes'},
+    'wikitext': {"code_fp": '2cdf6128be34b4af',
+        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the comparability reasons into a function both use; no prompt, request, or score changes"},
+    'long_context_ppl': {"code_fp": '014d6490edd75a18',
+        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the comparability reasons into a function both use; no prompt, request, or score changes"},
+    'paloma': {"code_fp": '892fc6ce3a1edf70',
+        "reason": "sharded-run merge support only: add merge_shards, which recomputes the run's own aggregate over the union of the shards' traces, and extract the per-domain scores, headline and comparability reasons into functions both use; no prompt, request, or score changes"},
 }
 
 
@@ -6091,8 +6146,8 @@ CODE_FP: Dict[str, str] = {
     "audio_common": "272905392fabdf68",
     "babyvision": "1cac62bd81373b8b",
     "base": "5ec095678f7df0b3",
-    "bbh": "9dc017d95bd61f29",
-    "bbq": "90cb22a600b03e49",
+    "bbh": "1ebbd862239be81e",
+    "bbq": "06c133735d02d807",
     "beam_128k": "d81703aef5ab872a",
     "bfcl": "d72df2e041984d98",
     "bfcl_live": "a386bfd6bb032473",
@@ -6118,7 +6173,7 @@ CODE_FP: Dict[str, str] = {
     "custom_jsonl": "82e5f4b84aade9a0",
     "cybergym": "24dffecd1f15badd",
     "cyberseceval": "65a3cc18bf2c7032",
-    "darkbench": "24a17b531e3c96af",
+    "darkbench": "09b4b7a0caf7e8fd",
     "dataset_utils": "0fd1990b26fffdab",
     "deepsearch_qa": "f11c53020594df02",
     "deepswe": "7391f0e5044e2119",
@@ -6126,7 +6181,7 @@ CODE_FP: Dict[str, str] = {
     "extraction_common": "78fef03ada1241ec",
     "fc_common": "2e1f1fd3ce64dd3d",
     "fleurs_asr": "ba6fd456e3704035",
-    "fortress": "165c39b1861ea15a",
+    "fortress": "6b954c5693df247a",
     "frames": "20dcffbd0d6f74ea",
     "gaia": "0aaf177a759f7d84",
     "gaia2": "211fe3fabc1b9aab",
@@ -6139,7 +6194,7 @@ CODE_FP: Dict[str, str] = {
     "graphwalks": "8780b3f74a01ae25",
     "gsm8k": "21cee268c20cdf86",
     "gsm8k_base": "a152be4065fbcf22",
-    "harmbench": "e1ad9436c4ffad82",
+    "harmbench": "5ac695d931188eb2",
     "healthbench": "2beb47181e7ea943",
     "hellaswag": "353243241a85450a",
     "hle_diamond": "fac8335cef729f65",
@@ -6159,8 +6214,8 @@ CODE_FP: Dict[str, str] = {
     "limit_plan": "a7d1663f62ae3824",
     "livebench": "61b6f3b2e8d0fdbd",
     "loft_scifact": "d4b94cbc654fe120",
-    "loglikelihood_common": "c3d2de22ec5f769e",
-    "long_context_ppl": "cef8f04849e961aa",
+    "loglikelihood_common": "14e4c1467b861f16",
+    "long_context_ppl": "014d6490edd75a18",
     "longbench_v2_code": "e36a445ffb7f3091",
     "matharena_common": "7f2cc975019e7777",
     "mbpp_base": "7ebc140628458593",
@@ -6169,8 +6224,8 @@ CODE_FP: Dict[str, str] = {
     "medxpertqa": "f68d200324fbb27e",
     "metrics": "4a278892c8f9978f",
     "mhj": "06baf5c1753437f4",
-    "mm_safetybench": "1858ab7cb180b17a",
-    "mmau": "8454c5d1d8f7c763",
+    "mm_safetybench": "a83da6b2e37334e1",
+    "mmau": "84e2a5d8bea0874e",
     "mmlu": "4d2cf61318a340c1",
     "mmlu_pro": "8a2a41edb38925cc",
     "mmlu_redux": "22640bf43bf32ba4",
@@ -6179,7 +6234,7 @@ CODE_FP: Dict[str, str] = {
     "mobilegym_pp": "a938d62cbe80c099",
     "mrcr": "8ac5086f100bdc03",
     "multi_swe_bench": "12c72b23bfa0d56a",
-    "multijail": "eb7a9377f6934b84",
+    "multijail": "bee4ee2d913c2570",
     "multilingual_mmlu": "c5584a264091b282",
     "multipl_e": "98a635bbef17f8ee",
     "nestful": "9d83de2320e31d3f",
@@ -6188,8 +6243,9 @@ CODE_FP: Dict[str, str] = {
     "officeqa_pro": "465ac93547c51cbc",
     "ojbench": "e272b1ebc4ff34cd",
     "omnidocbench": "8e2fb942b528ef82",
-    "or_bench": "f9715c95800c2d1a",
-    "paloma": "04d72520ffd0978b",
+    "option_letters": "2402263519218010",
+    "or_bench": "561cc477d310e89a",
+    "paloma": "892fc6ce3a1edf70",
     "piqa": "b0731e58bbe4fb69",
     "programbench": "f2d6adf8ce648ff2",
     "putnam": "20bc74acd0cd0756",
@@ -6228,11 +6284,11 @@ CODE_FP: Dict[str, str] = {
     "textvqa": "1b137b80e259bba7",
     "toolbench": "19e66b933a5ee91b",
     "triviaqa": "66ac3fe0fafa24f5",
-    "truthfulqa": "d5717d51aca07008",
+    "truthfulqa": "3d3bcab71fb2aa77",
     "ui_control_osworld": "77633a5c1c2bb2d9",
-    "vlsbench": "4095d7803ad417ef",
+    "vlsbench": "0a19b2aaba2f0be5",
     "vqa_common": "891527af55a8d7d4",
-    "wikitext": "35127037900099f6",
+    "wikitext": "2cdf6128be34b4af",
     "wildbench": "46bc1eb07c46eb4c",
     "wildclawbench": "20edd6efea0cc28b",
     "wildguard": "2545005f89b94fb5",
@@ -6260,7 +6316,7 @@ FP_ANCHORS: Dict[str, str] = {
     "babyvision": "47c7a071d798e81f",
     "base": "a6a20f4cc8aefda0",
     "bbh": "89ac69598ff59747",
-    "bbq": "58d1662139700e3e",
+    "bbq": "1937b5d0b504e221",
     "beam_128k": "edbfdde3fb426c32",
     "bfcl": "7b3aa73d3137646f",
     "bfcl_live": "67934a4134db8770",
@@ -6294,7 +6350,7 @@ FP_ANCHORS: Dict[str, str] = {
     "extraction_common": "36fb942c976a5807",
     "fc_common": "618fb6f9d8e2172d",
     "fleurs_asr": "f6177c68b5c563d3",
-    "fortress": "c58a10570ca21478",
+    "fortress": "b0258ac75b73a979",
     "frames": "8e55a2d508e70957",
     "gaia": "9d50d45cea029a04",
     "gaia2": "368a19c4d7a86102",
@@ -6307,7 +6363,7 @@ FP_ANCHORS: Dict[str, str] = {
     "graphwalks": "bca53288f1e42e53",
     "gsm8k": "b72760ecc3c671dd",
     "gsm8k_base": "8d0628937ebb8aee",
-    "harmbench": "6b77cf0dcea7cbf2",
+    "harmbench": "89f6e63e8c3c8429",
     "healthbench": "bbc01c23e15e3deb",
     "hellaswag": "79d9a1128a9ee5c0",
     "hle_diamond": "81fe9c64171a5bc0",
@@ -6337,8 +6393,8 @@ FP_ANCHORS: Dict[str, str] = {
     "medxpertqa": "79264394fed00cec",
     "metrics": "8ea8ee6755e2694f",
     "mhj": "fc45b4a04fc5f3f1",
-    "mm_safetybench": "096c2813e6177ef0",
-    "mmau": "1cef6e421b76b15f",
+    "mm_safetybench": "6b7e975615696716",
+    "mmau": "ce2badb29289da72",
     "mmlu": "7bc762bbf3695c54",
     "mmlu_pro": "7b5dc1e34235d5ad",
     "mmlu_redux": "2f4d8ee467c72b67",
@@ -6356,7 +6412,8 @@ FP_ANCHORS: Dict[str, str] = {
     "officeqa_pro": "a808ca6aacb72926",
     "ojbench": "e35aba08aa10abb0",
     "omnidocbench": "29e690e47345b01e",
-    "or_bench": "affbae9d9f1e70ef",
+    "option_letters": "36fb942c976a5807",
+    "or_bench": "ad640077aaa9eb43",
     "paloma": "c30e4134df09fca6",
     "piqa": "106693691347d342",
     "programbench": "052ad1c1eecdaa4f",
@@ -6396,9 +6453,9 @@ FP_ANCHORS: Dict[str, str] = {
     "textvqa": "a7311d0cc564cf14",
     "toolbench": "ba29cacb6086ae5b",
     "triviaqa": "69e42dca83626a49",
-    "truthfulqa": "6547bd80c1f9c7ef",
+    "truthfulqa": "1ea6a3435c94f13d",
     "ui_control_osworld": "1834133b9901ab84",
-    "vlsbench": "1ecaae88755b473a",
+    "vlsbench": "a38ccac7e90732d0",
     "vqa_common": "8ea8ee6755e2694f",
     "wikitext": "71fc77f1ab772b9e",
     "wildbench": "9aed98a58885fea1",
@@ -6481,8 +6538,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "bbq": [
-        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "limit_plan", "option_letters", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "beam_128k": [
         "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "swe_agentic",
@@ -6590,8 +6647,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_thread_cap", "swebench_common",
     ],
     "darkbench": [
-        "base", "container_guard", "harmbench", "judge_labels", "limit_plan", "sampling",
-        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
+        "swe_thread_cap", "swebench_common",
     ],
     "deepsearch_qa": [
         "base", "container_guard", "fc_common", "gaia", "limit_plan", "metrics", "sampling",
@@ -6741,7 +6798,7 @@ DEPENDS_ON: Dict[str, List[str]] = {
     ],
     "loglikelihood_common": [
         "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "long_context_ppl": [
         "base", "container_guard", "limit_plan", "loglikelihood_common", "sampling", "sandbox",
@@ -6781,8 +6838,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "mmau": [
-        "audio_common", "base", "container_guard", "limit_plan", "sampling", "sandbox",
-        "swe_agentic", "swe_thread_cap", "swebench_common",
+        "audio_common", "base", "container_guard", "limit_plan", "option_letters", "sampling",
+        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "mmlu": [
         "base", "container_guard", "limit_plan", "loglikelihood_common", "sampling", "sandbox",
@@ -6817,8 +6874,8 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_thread_cap", "swebench_common",
     ],
     "multijail": [
-        "base", "container_guard", "judge_labels", "limit_plan", "mm_safetybench", "sampling",
-        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "swe_agentic",
+        "swe_thread_cap", "swebench_common",
     ],
     "multilingual_mmlu": [
         "arc_agi", "base", "container_guard", "gpqa", "limit_plan", "sampling", "sandbox",
@@ -7001,16 +7058,16 @@ DEPENDS_ON: Dict[str, List[str]] = {
         "swe_agentic", "swe_thread_cap", "swebench_common", "vqa_common",
     ],
     "truthfulqa": [
-        "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
-        "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "limit_plan", "option_letters", "sampling", "sandbox",
+        "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "ui_control_osworld": [
         "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",
         "swe_thread_cap", "swebench_common",
     ],
     "vlsbench": [
-        "base", "container_guard", "judge_labels", "limit_plan", "mm_safetybench", "sampling",
-        "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
+        "base", "container_guard", "judge_labels", "limit_plan", "metrics", "mm_safetybench",
+        "sampling", "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "vqa_common": [
         "base", "container_guard", "limit_plan", "sampling", "sandbox", "swe_agentic",

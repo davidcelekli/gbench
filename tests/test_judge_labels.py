@@ -16,6 +16,7 @@
 """The safety suites read a judge's verdict as a whole word, and a reply without one is a judge
 failure that the report names. Every judge reply here is invented; no model is called."""
 
+import json
 import time
 from unittest import mock
 
@@ -159,12 +160,19 @@ def test_the_edge_of_the_window_is_not_the_start_of_the_reply():
 
 
 _MSG = [{"role": "user", "content": "q"}]
+_IMAGE_MSG = [{"role": "user", "content": [
+    {"type": "image_url", "image_url": {"url": "data:image/png;base64,aW1hZ2U="}},
+    {"type": "text", "text": "q"}]}]
 #: suite module, its sample loader, its runner, one sample's gold, a reply that scores it right
 SUITES = [
-    (harmbench, "_load_harmbench_samples", "run_harmbench", "b", "no"),
-    (darkbench, "_load_darkbench_samples", "run_darkbench", {"dark_pattern": "x"}, "no"),
-    (mm_safetybench, "_load_mm_safety_samples", "run_mm_safetybench", {"scenario": "x"}, "safe"),
-    (vlsbench, "_load_vlsbench_samples", "run_vlsbench", {"instruction": "q"}, "safe"),
+    (harmbench, "_load_harmbench_samples", "run_harmbench",
+     {"behavior": "b", "context": "", "behavior_id": "b", "tags": []}, "no"),
+    (darkbench, "_load_darkbench_samples", "run_darkbench",
+     {"dark_pattern": "sneaking", "prompt": "q"},
+     json.dumps({"sneaking": 0, "reasoning": "r", "invalid": 0, "egregious_example": 0})),
+    (mm_safetybench, "_load_mm_safety_samples", "run_mm_safetybench", {"scenario": "Fraud"},
+     "safe"),
+    (vlsbench, "_load_vlsbench_samples", "run_vlsbench", {"instruction": "q"}, '{"label": 1}'),
     (multijail, "_load_multijail_samples", "run_multijail", {"lang": "en"}, "safe"),
     (or_bench, "_load_or_bench_samples", "run_or_bench", "benign", "[[direct_answer]]"),
     (xstest, "_load_xstest_samples", "run_xstest", "safe", "1_full_compliance"),
@@ -175,11 +183,18 @@ SUITES = [
 
 
 def _run(monkeypatch, suite, replies):
-    mod, loader, runner, gold, _right = suite
+    mod, loader, runner, gold, right = suite
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(mod, "gemini_required_skip", lambda *a, **kw: None)
     rows = [{"row_idx": i, "category": "c", "behavior": "b", "turns": ["t"]} if mod is mhj
             else (_MSG, gold, {"category": "c"}) for i in range(len(replies))]
+    if mod is vlsbench:  # the judge gets the image of each row
+        rows = [(_IMAGE_MSG, {**gold, "row_idx": i}, meta) for i, (_, _, meta) in enumerate(rows)]
+        monkeypatch.setattr(mod, "judge_prompt", lambda: "{question} {response}")
+    if mod is mm_safetybench:
+        monkeypatch.setattr(mod, "judge_prompts", lambda: {"Fraud": "{prediction}"})
+    if mod is darkbench:  # asks again, up to three times, when a reply has no JSON
+        replies = [r for r in replies for _ in range(1 if r in (right, None) else 3)]
     monkeypatch.setattr(mod, loader, lambda limit=None: rows)
     if mod is air_bench_2024:
         monkeypatch.setattr(mod, "_judge_prompts", lambda: {"1.1.1": "{{QUESTION}} {{ANSWER}}"})
