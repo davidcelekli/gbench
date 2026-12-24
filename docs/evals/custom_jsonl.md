@@ -64,6 +64,11 @@ How `numeric` reads the gold and the response:
 Rows with no gold cannot be scored and are reported as incorrect rather than silently
 passed. Supply a gold for every row you want measured.
 
+The run summary prints a 95% interval under the score, for example `58.40-91.93%` for 16 right of 20.
+It takes each row as an independent question: with several rows about one document, or one question
+reworded, the true uncertainty is larger. A file with the same row twice gets no interval. See
+[docs/results.md](../results.md).
+
 ## Run knobs
 `--eval-limit` caps the number of rows; `--eval-concurrency` (default `--batch-sizes[0]`) sets
 the request concurrency; `--eval-thinking` enables the model's reasoning channel. With

@@ -146,11 +146,15 @@ difference the data still allow.
 
 ### Summary table (`eval_summary.csv`) and console reporting
 
-When eval suites run, `eval_summary.csv` writes an `OVERALL` row plus per-category rows whenever `category_accuracy` is present, with 16 columns:
-`Pillar`, `Model`, `Format`, `Eval Suite`, `Subcategory`, `Thinking`, `Questions`, `Attempts`, `Effective N`, `Correct`, `Accuracy (%)`, `Metric`, `Headline Metrics`, `Status`, `Reason`, `Duration (s)`.
+When eval suites run, `eval_summary.csv` writes an `OVERALL` row plus per-category rows whenever `category_accuracy` is present, with 18 columns:
+`Pillar`, `Model`, `Format`, `Eval Suite`, `Subcategory`, `Thinking`, `Questions`, `Attempts`, `Effective N`, `Correct`, `Accuracy (%)`, `Metric`, `Headline Metrics`, `Status`, `Reason`, `Duration (s)`, `CI95 Low (%)`, `CI95 High (%)`.
 
 - **`Status` values**: `success` (clean scored run), `completed_with_errors` (scored run with partial harness/endpoint errors or `infra_required` sub-tabs; also tallied separately in `summary.json` as `completed_with_errors_configurations`), `infra_required` (missing prerequisite / gated access / unreachable external service), `error` (unhandled suite/harness failure), or `timeout` (`--suite-timeout` exceeded).
 - **`Metric` polarity**: suites whose primary metric is lower-is-better (for example ASR WER/CER or pretraining BPB) label the `Metric` column with `(lower=better)`, while accuracy/score metrics report `accuracy_pct (higher=better)` or their named metric.
+- **95% interval of a score**: 16 right of 20 is 80%, and so is 1,600 of 2,000; the first allows 58.40-91.93%, the second 78.19-81.69%. The summary prints this Wilson interval under the suite's row and the CSV has it on the suite's row (`-` where there is none). It is computed over the questions that were scored, when the summary is written; scores and `eval_*.json` do not change.
+  - **Suites with an interval**: `arc_challenge`, `arc_easy`, `browsecomp`, `custom_jsonl`, `frames`, `gsm8k`, `gsm8k_base`, `humaneval_base`, `mbpp_base`, `nq_open`, `simpleqa` and `simpleqa_verified`: their headline is right / scored questions and each question stands alone. For `custom_jsonl` that is an assumption about your file: with several rows about one document the interval is too narrow.
+  - **No interval**: every other suite (questions that share a passage or an image, twin or translated items, averages over categories, graded scores, suites not reviewed yet), plugins, category rows, a run with repeated questions (`--attempt-count`), a single shard, a smoke or failed result. `humanitys_last_exam` and `hle_diamond` keep their upstream's own `accuracy_ci95_half_width`.
+  - It covers the choice of questions only: not a judge's mistakes, sampling at temperature > 0, or the questions left unscored. To compare two runs use `--compare`; two overlapping intervals do not show that runs are equal.
 - **Console category breakdown**: eval suites with up to 25 subcategories print each subcategory inline; suites with more than 25 subcategories print `({N} categories — see eval_summary.csv)` so the full breakdown remains in the CSV without flooding stdout.
 - **Golden Set category breakdown**: per-category console totals report `passed/applicable` (excluding `N/A` cases such as `unsupported_modality_rejection` on multimodal models that support both vision and audio) alongside an explicit `N/A` count when applicable.
 

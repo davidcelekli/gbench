@@ -290,6 +290,15 @@ def _print_eval_failure(r: dict, model: str, fmt: str, suite: str, thinking: str
         print(f"  - {reason[:300]}{'...' if len(reason) > 300 else ''}")
 
 
+def _print_score_interval(result: dict) -> None:
+    """The 95% interval under a suite row, for the scores that have one."""
+    from .score_interval import score_interval
+    ci = score_interval(result)
+    if ci is not None:
+        print(f"  - 95% interval: {ci.low:.2f}-{ci.high:.2f}% "
+              f"({ci.correct} of {ci.scored} scored questions)")
+
+
 def _reconciles(correct, denominators, accuracy) -> bool:
     """Whether `accuracy` (a percent, rounded to 2 decimals) is `correct` over one of
     `denominators`. A Correct count printed next to a headline that is not correct/total (a mean
@@ -582,6 +591,7 @@ def _save_eval_summary_csv(
     custom_pillars: dict,
 ) -> Optional[Path]:
     """Save clean, structured CSV report for all evaluation results to eval_summary.csv."""
+    from .score_interval import score_interval
     csv_path = results_dir / "eval_summary.csv"
     suite_to_pillar = {}
     for p_title, keys in eval_pillars:
@@ -606,6 +616,8 @@ def _save_eval_summary_csv(
         "Status",
         "Reason",
         "Duration (s)",
+        "CI95 Low (%)",
+        "CI95 High (%)",
     ]
 
     rows = []
@@ -641,6 +653,12 @@ def _save_eval_summary_csv(
         headline = _headline_metrics_text(r) if is_success else ""
         metric_col = _metric_polarity_label(r) if is_success else ""
         reason_col = _eval_reason_text(r)
+        ci = score_interval(r) if is_success else None
+        ci_cols = {
+            "CI95 Low (%)": f"{ci.low:.2f}" if ci else "-",
+            "CI95 High (%)": f"{ci.high:.2f}" if ci else "-",
+        }
+        no_ci = dict.fromkeys(ci_cols, "-")
 
         if eval_name in suite_to_pillar:
             pillar = suite_to_pillar[eval_name]
@@ -682,6 +700,7 @@ def _save_eval_summary_csv(
                 "Status": status,
                 "Reason": reason_col,
                 "Duration (s)": duration,
+                **ci_cols,
             })
             # Individual subcategory rows
             for cat, cstats in sorted(cat_acc.items()):
@@ -718,6 +737,7 @@ def _save_eval_summary_csv(
                         else ""
                     ),
                     "Duration (s)": "",
+                    **no_ci,
                 })
             for ecat, ecount, estatus, ereason in _errored_missing_categories(
                 r, cat_acc
@@ -739,6 +759,7 @@ def _save_eval_summary_csv(
                     "Status": estatus,
                     "Reason": ereason,
                     "Duration (s)": "",
+                    **no_ci,
                 })
         else:
             # Fallback to trace category if available
@@ -759,6 +780,7 @@ def _save_eval_summary_csv(
                 "Status": status,
                 "Reason": reason_col,
                 "Duration (s)": duration,
+                **ci_cols,
             })
 
     if not rows:
@@ -4848,6 +4870,7 @@ def print_results_summary(results: list[dict], config: BenchmarkConfig):
                         p_corr += correct
                         p_included += 1
                     print(f"{model:<18} {fmt:<16} {suite:<36} {thinking:<10} {_questions_cell(r, total_q):>9} {correct:>9} {_score_cell(acc, r)}")
+                    _print_score_interval(r)
                     if r.get("status") == "completed_with_errors":
                         err_reason = _eval_reason_text(r, max_len=300)
                         note = f" ({err_reason[:160]})" if err_reason else ""
@@ -5039,6 +5062,7 @@ def print_results_summary(results: list[dict], config: BenchmarkConfig):
                         uncat_tot += _subtotal_denominator(r, total_q, correct)
                         uncat_corr += correct
                     print(f"{model:<18} {fmt:<16} {suite:<36} {thinking:<10} {_questions_cell(r, total_q):>9} {correct:>9} {_score_cell(acc, r)}")
+                    _print_score_interval(r)
                     if r.get("status") == "completed_with_errors":
                         err_reason = _eval_reason_text(r)
                         note = f" ({err_reason[:160]})" if err_reason else ""
