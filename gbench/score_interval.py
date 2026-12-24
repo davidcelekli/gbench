@@ -97,6 +97,7 @@ def score_interval(result: Dict[str, Any]) -> Optional[ScoreInterval]:
         or _shard_label(result) is not None
         or not isinstance(accuracy, (int, float))
         or isinstance(accuracy, bool)
+        or not math.isfinite(accuracy)
     ):
         return None
     traces = result.get("sample_traces")

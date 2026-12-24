@@ -170,6 +170,7 @@ def test_a_run_with_no_score_has_none(run):
     {"eval_name": "my_plugin"},
     {"accuracy": 70.0},                         # a macro average, a mean ...
     {"accuracy": None},
+    {"accuracy": float("nan")},                 # compares false with any limit
     {"correct_answers": 15},
     {"effective_n": 5},
     {"higher_is_better": False},
