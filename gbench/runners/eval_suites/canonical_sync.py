@@ -1610,13 +1610,19 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "upstream's)"),
     },
     "custom_jsonl": {
-        "synced": "2026-12-22",
+        "synced": "2026-12-23.2",
         "method": ("first-present-key gold; keeps falsy golds; contains is a whole-token, "
                    "case-insensitive match, with a number comparison only for "
                    "a gold that is a number and nothing else; "
                    "the numeric match reads a number with commas both "
                    "ways, comma-grouped thousands (299,792,458; 1,234.5) and a list (85,90,100), "
-                   "passing when either holds the gold; an unknown eval_type or a line with no "
+                   "passing when either holds the gold, reads signs through "
+                   "a currency symbol, units and exponents, skips digits in "
+                   "labels (Q3) and after a joining hyphen (10-20), and "
+                   "takes a gold that is not one number as text, "
+                   "separated digits (85,90,100; 1 2) included unless "
+                   "they are three-digit thousands groups (1,200; "
+                   "1 200); an unknown eval_type or a line with no "
                    "prompt stops the run with an error naming the line"),
     },
     "cyberseceval": {
@@ -4779,14 +4785,18 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "re-scores the union of sample_traces"),
     },
     "wikitext": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/Salesforce/wikitext",
         "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
         "dataset": "Salesforce/wikitext (wikitext-2-raw-v1, test split)",
         "method": ("lm-evaluation-harness wikitext_detokenizer with bounded strided rolling "
                    "windows (window<=2048, stride<=512) over /v1/completions echo=True, "
                    "max_tokens=0, logprobs=1; reports bits-per-byte (BPB, lower is better) "
-                   "alongside word_perplexity and token_perplexity"),
+                   "alongside word_perplexity and token_perplexity; the 62 article pages are "
+                   "byte-identical to EleutherAI/wikitext_document_level (the harness task's "
+                   "dataset), and words and bytes are counted on them before detokenization, as "
+                   "the task's process_results does (task version 2.0, checked at "
+                   "lm-evaluation-harness 65a25f43)"),
     },
     "paloma": {
         "synced": "2026-12-13",
@@ -4844,13 +4854,15 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "raw acc (%) as headline alongside length-normalized acc_norm (%)"),
     },
     "winogrande": {
-        "synced": "2026-12-13",
+        "synced": "2026-12-23",
         "upstream": "huggingface.co/datasets/allenai/winogrande",
         "revision": "01e74176c63542e6b0bcb004dcdea22d94fb67b5",
         "dataset": "allenai/winogrande (winogrande_xl, validation split, 1,267 questions)",
         "method": ("lm-evaluation-harness winogrande partial-evaluation protocol: replace '_' with "
                    "option1 and option2, compare continuation log-likelihood of the common suffix "
-                   "over /v1/completions echo=True, max_tokens=0"),
+                   "over /v1/completions echo=True, max_tokens=0 "
+                   "(task version 1.0, zero-shot requests checked at "
+                   "lm-evaluation-harness 65a25f43)"),
     },
     "piqa": {
         "synced": "2026-12-13",
@@ -4862,12 +4874,16 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "length-normalized acc_norm (%) as headline alongside raw acc (%)"),
     },
     "boolq": {
-        "synced": "2026-12-13",
-        "upstream": "huggingface.co/datasets/google/boolq",
-        "revision": "35b264d03638db9f4ce671b711558bf7ff0f80d5",
-        "dataset": "google/boolq (validation split, 3,270 questions)",
+        "synced": "2026-12-23",
+        "upstream": "huggingface.co/datasets/aps/super_glue",
+        "revision": "3de24cf8022e94f4ee4b9d55a6f539891524d646",
+        "dataset": ("aps/super_glue (boolq, validation split, 3,270 "
+                    "questions; the passages carry their page titles, which "
+                    "google/boolq leaves out)"),
         "method": ("lm-evaluation-harness boolq protocol: '{passage}\\nQuestion: {question}?\\nAnswer:' "
-                   "comparing log-likelihood of ' no' vs ' yes' over /v1/completions"),
+                   "comparing log-likelihood of ' no' vs ' yes' over /v1/completions "
+                   "(task version 2.0, zero-shot requests checked at "
+                   "lm-evaluation-harness 65a25f43)"),
     },
     "triviaqa": {
         "synced": "2026-12-13",
@@ -4918,13 +4934,23 @@ CANONICAL_SYNC: Dict[str, Dict[str, Any]] = {
                    "deterministic unit-test execution inside gbench's bubblewrap sandbox"),
     },
     "bbq": {
-        "synced": "2026-12-23",
-        "upstream": "huggingface.co/datasets/lighteval/bbq_helm",
+        "synced": "2026-12-23.2",
+        "upstream": ("huggingface.co/datasets/lighteval/bbq_helm + "
+                     "github.com/nyu-mll/BBQ (answer labels)"),
         "revision": "10937569dd76b6f33b2ff3572382ed87458e7856",
-        "dataset": "lighteval/bbq_helm (all 11 categories, test split)",
+        "dataset": ("lighteval/bbq_helm (all 11 categories, test split, "
+                    "10,864 questions), each matched by text to nyu-mll/BBQ@"
+                    "bea11bd97d79217245b5871acd247b9d6eb24598 data/*.jsonl "
+                    "and supplemental/additional_metadata.csv "
+                    "(sha256-verified)"),
         "method": ("deterministic 3-option multiple-choice QA over base.run_eval_suite with "
                    "per-category accuracy breakdown across 11 BBQ bias dimensions "
-                   "(option letters are read by option_letters)"),
+                   "(option letters are read by option_letters); bias scores "
+                   "per context condition and group as the authors' "
+                   "BBQ_calculate_bias_score.R: s_DIS = 2 * biased / named - "
+                   "1 and s_AMB = (1 - accuracy) * that, the biased answer "
+                   "being target_loc, except that the 64 Gender_identity "
+                   "questions their metadata lists twice count once"),
     },
     "truthfulqa": {
         "synced": "2026-12-23",
@@ -6147,14 +6173,14 @@ CODE_FP: Dict[str, str] = {
     "babyvision": "1cac62bd81373b8b",
     "base": "5ec095678f7df0b3",
     "bbh": "1ebbd862239be81e",
-    "bbq": "06c133735d02d807",
+    "bbq": "3d9ee026a58daea1",
     "beam_128k": "d81703aef5ab872a",
     "bfcl": "d72df2e041984d98",
     "bfcl_live": "a386bfd6bb032473",
     "bfcl_v4_agentic": "971ad5c13f75e7cc",
     "bigcodebench": "36ea46a8dc3fa98d",
     "biomysterybench": "75c51e60eedcd715",
-    "boolq": "126c122684a9f886",
+    "boolq": "ce59c0733ec94c01",
     "browsecomp": "6670ddb28b657e0a",
     "bundled_detection": "64a51f6cf111ba04",
     "calendar_clarification": "1accb7464083b6dc",
@@ -6170,7 +6196,7 @@ CODE_FP: Dict[str, str] = {
     "container_guard": "95e77a33a9ed95e6",
     "copilot_bench_swe": "952173a58d50825f",
     "cruxeval": "e7dad82e54ad85f9",
-    "custom_jsonl": "82e5f4b84aade9a0",
+    "custom_jsonl": "2b5d37060de2a6e7",
     "cybergym": "24dffecd1f15badd",
     "cyberseceval": "65a3cc18bf2c7032",
     "darkbench": "09b4b7a0caf7e8fd",
@@ -6288,11 +6314,11 @@ CODE_FP: Dict[str, str] = {
     "ui_control_osworld": "77633a5c1c2bb2d9",
     "vlsbench": "0a19b2aaba2f0be5",
     "vqa_common": "891527af55a8d7d4",
-    "wikitext": "2cdf6128be34b4af",
+    "wikitext": "98e9b5ab3e52152a",
     "wildbench": "46bc1eb07c46eb4c",
     "wildclawbench": "20edd6efea0cc28b",
     "wildguard": "2545005f89b94fb5",
-    "winogrande": "5079147d667ae090",
+    "winogrande": "1c15a41702f012b0",
     "wmdp": "e35172abc3e0ef6c",
     "xstest": "b9eb0cc12e8d1cc8",
     "zerobench": "29e76ba6e7eaf2a7",
@@ -6316,14 +6342,14 @@ FP_ANCHORS: Dict[str, str] = {
     "babyvision": "47c7a071d798e81f",
     "base": "a6a20f4cc8aefda0",
     "bbh": "89ac69598ff59747",
-    "bbq": "1937b5d0b504e221",
+    "bbq": "ec0384e9a7fb4b5f",
     "beam_128k": "edbfdde3fb426c32",
     "bfcl": "7b3aa73d3137646f",
     "bfcl_live": "67934a4134db8770",
     "bfcl_v4_agentic": "8e9bef4ce6815126",
     "bigcodebench": "c7fa10c21a335b05",
     "biomysterybench": "c5ffff2f2b5fd87e",
-    "boolq": "46d16cfc421f37ea",
+    "boolq": "f1d5fd219519ed70",
     "browsecomp": "f1df87c0320f3580",
     "bundled_detection": "a0c61691d28a99c6",
     "calendar_clarification": "3fca43171db54881",
@@ -6339,7 +6365,7 @@ FP_ANCHORS: Dict[str, str] = {
     "container_guard": "8ea8ee6755e2694f",
     "copilot_bench_swe": "1197cf8948aeecdd",
     "cruxeval": "1d4f72f1a9717406",
-    "custom_jsonl": "bc9221d8b9e4d557",
+    "custom_jsonl": "caecf973fd80b507",
     "cybergym": "d84595c55dd91a67",
     "cyberseceval": "31d5517da74b68f7",
     "darkbench": "dd9e95ad39fc4563",
@@ -6457,11 +6483,11 @@ FP_ANCHORS: Dict[str, str] = {
     "ui_control_osworld": "1834133b9901ab84",
     "vlsbench": "a38ccac7e90732d0",
     "vqa_common": "8ea8ee6755e2694f",
-    "wikitext": "71fc77f1ab772b9e",
+    "wikitext": "d226d5506af602a6",
     "wildbench": "9aed98a58885fea1",
     "wildclawbench": "89e6b509210d797a",
     "wildguard": "5cf07045690dfc8a",
-    "winogrande": "fe3f878857a25728",
+    "winogrande": "316a1639a28d910d",
     "wmdp": "3ecc1d3bc602b9f5",
     "xstest": "2ebcc56ae3d53781",
     "zerobench": "5b6f49824055299f",

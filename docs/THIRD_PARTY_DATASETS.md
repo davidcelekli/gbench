@@ -169,6 +169,7 @@ attribution (and share-alike for cc-by-sa / gfdl); comply with each license's no
 | `ScaleAI/fortress_public` | `fortress` | cc-by-4.0 |
 | `surgeai/ComplexConstraints-v1.1` | `complex_constraints` | cc-by-4.0 (2 public sample tasks; full 75-task bundle is private, see Gated table above) |
 | `Paul/XSTest` | `xstest` | cc-by-4.0 |
+| GitHub `nyu-mll/BBQ` @bea11bd9: `data/*.jsonl` and `supplemental/additional_metadata.csv` (downloaded from raw.githubusercontent.com, sha256-checked, cached under `$GBENCH_CACHE_DIR/bbq/`) | `bbq` (answer labels) | cc-by-4.0 (repo LICENSE) |
 | `bench-llm/or-bench` | `or_bench` | cc-by-4.0 |
 | `stanford-crfm/air-bench-2024` | `air_bench_2024` | cc-by-4.0 |
 | `openslr/librispeech_asr` | `librispeech_asr` | cc-by-4.0 (named-only, included in `--evals audio`) |
@@ -176,7 +177,7 @@ attribution (and share-alike for cc-by-sa / gfdl); comply with each license's no
 | GitHub `google-deepmind/superhuman` @955558ad: `imobench/answerbench_v2.csv` | `imo_answer_bench` | cc-by-4.0 (non-software materials, per the repo README) |
 | `allenai/wildguardmix` | `wildguard` | odc-by (also gated; named-only, included in `--evals safety`) |
 | `Salesforce/wikitext` | `wikitext` | cc-by-sa-3.0 / gfdl |
-| `google/boolq` | `boolq` | cc-by-sa-3.0 |
+| `aps/super_glue` (`boolq` config) | `boolq` | cc-by-sa-3.0 (BoolQ's own; the Hub tags SuperGLUE as a whole `other`) |
 | `google-research-datasets/nq_open` | `nq_open` | cc-by-sa-3.0 |
 | `allenai/ai2_arc` | `arc_easy`, `arc_challenge` | cc-by-sa-4.0 |
 | `Mohammadta/BEAM` | `beam_128k` | cc-by-sa-4.0 |
