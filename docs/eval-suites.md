@@ -277,7 +277,8 @@ counts as incorrect. `category` (or `domain`) groups rows in `category_accuracy`
 Any other `eval_type` value stops the run with an error naming the line and the allowed values;
 it is never scored as `contains`. Under `contains` a one-letter gold still passes a response that
 uses that letter as a word (`B` in `plan B`), so give such rows `multiple_choice`; give numeric
-golds `numeric`. Format and scoring details:
+golds `numeric`. A `numeric` row can also set `"answer_from": "final"` (score only the stated final
+answer) and `"tolerance"` (how far it may be from the gold). Format and scoring details:
 [docs/evals/custom_jsonl.md](evals/custom_jsonl.md).
 
 **Run your JSONL datasets:**

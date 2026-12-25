@@ -236,7 +236,7 @@ SUMMED_COUNTS = (
     "replies_at_context_window", "server_aborted_requests", "letters_missing",
     "questions_without_a_letter", "short_top_logprobs", "shots_reduced",
     "replies_cut_off_by_budget", "replies_cut_off_in_reasoning", "answer_in_thinking",
-    "answer_in_thinking_of",
+    "answer_in_thinking_of", "no_final_answer_responses",
     # a Gemini grader's replies still cut at upstream's cap plus the thinking allowance, and its
     # outages after such replies (gemini_budget; simple-evals' grader, wildbench's judge)
     "judge_replies_at_max_output_tokens", "judge_outages_after_max_output_tokens")
