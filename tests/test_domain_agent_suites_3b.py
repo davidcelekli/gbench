@@ -216,6 +216,101 @@ def test_officeqa_safe_calc_and_corpus_path_confinement(tmp_path):
     assert escape.startswith("ERROR:")
 
 
+def _officeqa_tool(root, name, **args):
+    return asyncio.run(officeqa_pro._make_corpus_tool_executor(str(root))(name, args))
+
+
+def _officeqa_corpus(root, count, text="national defense"):
+    names = [f"b_{i:03d}.txt" for i in range(1, count + 1)]
+    for name in names:
+        (root / name).write_text(text, encoding="utf-8")
+    return names
+
+
+@pytest.mark.parametrize("args,shown,following", [
+    ({}, 10, "b_011.txt"),
+    ({"max_results": 3}, 3, "b_004.txt"),
+    ({"max_results": 99}, 50, "b_051.txt"),  # 50 is the most one call returns
+    ({"pattern": "b_02*"}, 10, None),  # b_020 to b_029: exactly 10
+    ({"pattern": "b_0[23]*"}, 10, "b_030.txt"),
+    ({"pattern": "*_052.txt"}, 1, None),
+])
+def test_officeqa_search_says_when_it_stopped_early(tmp_path, args, shown, following):
+    names = _officeqa_corpus(tmp_path, 52)
+    first = {"b_02*": 19, "b_0[23]*": 19, "*_052.txt": 51}.get(args.get("pattern"), 0)
+    want = [f"{n}: ...national defense..." for n in names[first:first + shown]]
+    if following:
+        want.append(f"(stopped here, more files match; the next is {following}. Raise "
+                    "`max_results` (at most 50) or use `pattern` to search other files, such as '*1960*')")
+    assert _officeqa_tool(tmp_path, "search_corpus", query="National Defense", **args) == "\n".join(want)
+
+
+def test_officeqa_search_adds_no_line_when_only_other_files_are_left(tmp_path):
+    names = _officeqa_corpus(tmp_path, 10)
+    (tmp_path / "c.txt").write_text("receipts", encoding="utf-8")
+    assert _officeqa_tool(tmp_path, "search_corpus", query="defense") == "\n".join(
+        f"{n}: ...national defense..." for n in names)
+
+
+def test_officeqa_tools_with_the_corpus_zip_in_the_folder(tmp_path):
+    names = _officeqa_corpus(tmp_path, 200)
+    (tmp_path / "c.zip").write_bytes(b"PK\x03\x04\xff\xfe\x80\x00")
+    found = _officeqa_tool(tmp_path, "search_corpus", query="defense", pattern="*_00[1-3].txt")
+    assert found == "\n".join(f"{n}: ...national defense..." for n in names[:3])
+    assert _officeqa_tool(tmp_path, "search_corpus", query="outlays") == "(no matches)"  # reads the zip too
+    assert _officeqa_tool(tmp_path, "list_files").splitlines()[199:] == [
+        "b_200.txt", "(1 more match; use a narrower `pattern`, such as '*1960*')"]
+
+
+def test_officeqa_search_in_an_empty_folder_is_unchanged(tmp_path):
+    assert _officeqa_tool(tmp_path, "search_corpus", query="defense") == "(no matches)"
+
+
+def test_officeqa_search_pattern_follows_the_list_files_rule(tmp_path):
+    root = tmp_path / "corpus"
+    (root / "sub").mkdir(parents=True)
+    for path in (root / "a_1940.txt", root / "sub" / "b_1940.txt", tmp_path / "outside_1940.txt"):
+        path.write_text("receipts", encoding="utf-8")
+    nested = str(Path("sub") / "b_1940.txt")
+    for pattern, want in [
+        ("b_*", [nested]),  # by file name
+        ("sub*", [nested]),  # by path
+        ("*1940*", ["a_1940.txt", nested]),
+        ("", ["a_1940.txt", nested]),
+        ("*1941*", []),
+        ("../*", []),
+        ("../outside_1940.txt", []),
+        (str(tmp_path / "*"), []),
+    ]:
+        found = _officeqa_tool(root, "search_corpus", query="receipts", pattern=pattern)
+        listed = _officeqa_tool(root, "list_files", pattern=pattern)
+        assert listed == ("\n".join(want) or "(no matching files)"), pattern
+        assert found == ("\n".join(f"{n}: ...receipts..." for n in want) or "(no matching files)"), pattern
+    assert _officeqa_tool(root, "search_corpus", query="outlays", pattern="*1940*") == "(no matches)"
+
+
+def test_officeqa_search_is_plain_text_and_its_schema_says_so(tmp_path):
+    (tmp_path / "a.txt").write_text("national defense 1940", encoding="utf-8")
+    (tmp_path / "b.txt").write_text("national.*1940", encoding="utf-8")
+    assert _officeqa_tool(tmp_path, "search_corpus", query="national.*1940") == "b.txt: ...national.*1940..."
+    tool = next(t["function"] for t in officeqa_pro.OFFICEQA_TOOLS
+                if t["function"]["name"] == "search_corpus")
+    props = tool["parameters"]["properties"]
+    assert "not a regex" in props["query"]["description"]
+    assert props["pattern"]["type"] == "string"
+    assert tool["parameters"]["required"] == ["query"]
+
+
+@pytest.mark.parametrize("count,left", [(200, 0), (201, 1), (205, 5)])
+def test_officeqa_list_files_says_how_many_it_left_out(tmp_path, count, left):
+    names = _officeqa_corpus(tmp_path, count)
+    want = names[:200]
+    if left:
+        want.append(f"({left} more match; use a narrower `pattern`, such as '*1960*')")
+    assert _officeqa_tool(tmp_path, "list_files") == "\n".join(want)
+    assert _officeqa_tool(tmp_path, "list_files", pattern="b_00*") == "\n".join(names[:9])
+
+
 def test_officeqa_prereqs_fail_closed_without_corpus(monkeypatch):
     monkeypatch.delenv(officeqa_pro.CORPUS_DIR_ENV, raising=False)
     ok, reason = officeqa_pro.check_officeqa_pro_prerequisites()
