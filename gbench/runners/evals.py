@@ -141,6 +141,7 @@ BUILTIN_PILLARS = [
             "mmlu_pro",
             "mmlu_redux",
             "multilingual_mmlu",
+            "revops_metrics",
             "simpleqa",
             "simpleqa_verified",
             "wildbench",
@@ -328,7 +329,7 @@ NAMED_ONLY_SUITES = (
     "fleurs_asr", "gsm8k_base", "hellaswag", "humaneval_base", "lambada_openai",
     "librispeech_asr", "long_context_ppl", "mbpp_base", "mhj", "mmau", "nq_open",
     "officeqa_pro", "paloma", "perception_test", "piqa", "programbench",
-    "spoken_squad", "swe_lancer", "triviaqa", "truthfulqa_mc",
+    "revops_metrics", "spoken_squad", "swe_lancer", "triviaqa", "truthfulqa_mc",
     "ui_control_osworld", "wikitext", "wildguard", "winogrande",
 )
 

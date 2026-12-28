@@ -124,6 +124,7 @@ attribution (and share-alike for cc-by-sa / gfdl); comply with each license's no
 | GitHub `trishullab/PutnamBench` @97b5e945: `lean4/src` (downloaded as the commit tarball, cached under `$GBENCH_CACHE_DIR/putnambench/<commit>/`, git-tree-checked) | `putnam_formal` | apache-2.0 (lean4/LICENSE) |
 | `smolagents/browse_comp` | `browsecomp` | apache-2.0 |
 | In-repo, no download: 160 calendar requests and mock tools defined in `gbench/runners/eval_suites/calendar_clarification.py` | `calendar_clarification` | apache-2.0 (gBench) |
+| In-repo, no download: 150 questions with invented figures, generated in `gbench/runners/eval_suites/revops_metrics.py` | `revops_metrics` | apache-2.0 (gBench) |
 | `zai-org/LongBench-v2` | `longbench_v2_code` | apache-2.0 |
 | `bigcode/bigcodebench` @b74c0d0b, split v0.1.4 | `bigcodebench` | apache-2.0 (Hub license tag) |
 | `lmms-lab-encoder/DocVQA` | `docvqa`, `infographicvqa` | apache-2.0 |

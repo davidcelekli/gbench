@@ -217,7 +217,7 @@ gBench commit; otherwise it writes its own `<timestamp>` directory too (`results
   `facts_grounding`, `fortress`, `gaia2`, `gdpval`, `gpqa`, `gpqa_diamond`, `graphwalks`,
   `healthbench`, `i18n_translate`, `infographicvqa`, `injecagent`, `lab_bench`, `lcb`, `livebench`,
   `mmlu`, `mmlu_redux`, `mmmu_pro`, `mobilegym`, `mobilegym_pp`, `mrcr`, `multipl_e`,
-  `nexusraven_api_eval`, `omnidocbench`, `perception_test`, `programbench`, `scicode`,
+  `nexusraven_api_eval`, `omnidocbench`, `perception_test`, `programbench`, `revops_metrics`, `scicode`,
   `seal_tools`, `simpleqa`, `simpleqa_verified`, `skillsbench`, `swe_atlas_qna`, `sycophancy_eval`,
   `tau2`, `tau3`, `terminal_bench`, `terminal_bench_4`, `terminal_bench_science`, `textvqa`,
   `toolbench`, `ui_control_osworld`, `vlsbench`, `wildclawbench`, and the `pt` suites `bbh`,

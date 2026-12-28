@@ -1507,6 +1507,7 @@ CODE_FP: Dict[str, str] = {
     "programbench": "f2d6adf8ce648ff2",
     "putnam": "20bc74acd0cd0756",
     "putnam_formal": "cc160aab4c20a35d",
+    "revops_metrics": "20acb4a9a5c04dd5",
     "ruler": "697beb539d359992",
     "sampling": "12c2132c1d713f9c",
     "sandbox": "3150ea22ac54b52e",
@@ -1680,6 +1681,7 @@ FP_ANCHORS: Dict[str, str] = {
     "programbench": "052ad1c1eecdaa4f",
     "putnam": "a6e0f63cbce722e4",
     "putnam_formal": "1cce16349eea2c5b",
+    "revops_metrics": "44051e88519aaefe",
     "ruler": "c7a742d8bf6b7e3a",
     "sampling": "618fb6f9d8e2172d",
     "sandbox": "8ea8ee6755e2694f",
@@ -2206,6 +2208,10 @@ DEPENDS_ON: Dict[str, List[str]] = {
     "putnam_formal": [
         "base", "container_guard", "limit_plan", "metrics", "sampling", "sandbox", "swe_agentic",
         "swe_thread_cap", "swebench_common",
+    ],
+    "revops_metrics": [
+        "base", "container_guard", "custom_jsonl", "extraction_common", "fc_common", "limit_plan",
+        "sampling", "sandbox", "swe_agentic", "swe_thread_cap", "swebench_common",
     ],
     "ruler": [
         "base", "container_guard", "limit_plan", "metrics", "mrcr", "sampling", "sandbox",

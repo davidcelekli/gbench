@@ -1,0 +1,7 @@
+{
+  "synced": "2026-12-28",
+  "upstream": "in-repo (gBench's own samples; no upstream)",
+  "checksum": "sha256:6dc7b977c454a7544befce0c5352f7f95028a1facc22e5e13ee2337b7ee42f30 (revops_metrics.dataset_checksum(): every sample)",
+  "dataset": "150 in-repo samples: 10 revenue metrics x 5 invented companies x 3 versions (plain, trap, missing), generated in revops_metrics.py",
+  "method": "one user turn with the definitions of all ten metrics and one table; deterministic scoring of the last 'Answer:' line: one figure within the metric's tolerance of the gold (0.05, or 0.5 USD), or, for the missing version, a refusal that names the missing figure; leaderboard_comparable=False"
+}

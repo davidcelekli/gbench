@@ -107,6 +107,7 @@ from .perception_test import run_perception_test
 from .programbench import run_programbench
 from .putnam import run_putnam
 from .putnam_formal import run_putnam_formal
+from .revops_metrics import run_revops_metrics
 from .ruler import run_ruler
 from .scicode import run_scicode
 from .screenspot import run_screenspot
@@ -258,6 +259,7 @@ SUITES = {
     "programbench": run_programbench,
     "putnam": run_putnam,
     "putnam_formal": run_putnam_formal,
+    "revops_metrics": run_revops_metrics,
     "ruler": run_ruler,
     "scicode": run_scicode,
     "screenspot": run_screenspot,
@@ -512,6 +514,7 @@ __all__ = [
     "run_programbench",
     "run_putnam",
     "run_putnam_formal",
+    "run_revops_metrics",
     "run_ruler",
     "run_scicode",
     "run_screenspot",
