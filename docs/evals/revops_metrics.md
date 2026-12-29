@@ -10,25 +10,33 @@ Ten metrics, each for five companies, each in three versions of the same questio
 | Version | What the model sees | Pass |
 | --- | --- | --- |
 | `plain` | The obvious calculation over the table is right. | The figure, within the tolerance. |
-| `trap` | The table also holds rows the definition leaves out. The obvious calculation gives a known wrong figure (the shortcut). | The figure by the definition, within the tolerance. |
+| `trap` | The data also holds what the definition leaves out. Questions 1 to 3 of a metric hold one trap each, questions 4 and 5 all of them at once. The figure for every way to miss one or more is known (the shortcuts). | The figure by the definition, within the tolerance. |
 | `missing` | A figure the definition needs is blank, or not in the data. | `Answer: cannot be calculated`, naming what is missing. |
 
-| Metric | What the trap adds | What is missing |
-| --- | --- | --- |
-| `win_rate` | deals that are still open | the lost deals (kept in another system) |
-| `net_revenue_retention` | customers who joined during the quarter | one customer's MRR at the end |
-| `gross_revenue_retention` | customers who grew | one customer's MRR at the start |
-| `pipeline_coverage` | deals already won, which count towards the quota | the quota |
-| `arr` | contracts that ended in the quarter | an exchange rate for a fee in EUR |
-| `sales_cycle` | lost deals, which took longer | the days of one deal |
-| `cac_payback` | expansion of existing customers | the gross margin |
-| `weighted_pipeline` | deals already won, at 100% | the probability of one stage |
-| `lead_conversion` | leads of the two months before | one month's opportunities |
-| `collected_revenue` | void and unpaid invoices | the refund on one invoice |
+## Where the definitions come from
+
+The definitions and the traps follow the metric pages of the [davidc-revops](https://github.com/davidcelekli/davidc-revops) wiki (`skills/revops-complete-audit/references/wiki/metrics/`) and the calculation rules of the skills beside it, by the author of this suite (MIT). They are reworded and stated in full in the prompt; no figure is taken from there. Read at commit `2e61196c`.
+
+| Metric | Wiki page | Traps | What is missing |
+| --- | --- | --- | --- |
+| `win_rate` | `opportunity-win-rate` | no-decision deals left out of the losses; duplicates and test records counted; renewals mixed with new business | the lost deals (kept in another system) |
+| `net_revenue_retention` | `net-revenue-retention` | customers who joined in the 12 months; one-off fees in the last bill | one customer's MRR now |
+| `gross_revenue_retention` | `gross-revenue-retention` | expansion not capped; customers who joined | one customer's MRR a year ago |
+| `gross_renewal_rate` | `gross-renewal-rate` | contracts not due in the period in the base; uplift at renewal not capped | what one contract was renewed at |
+| `pipeline_coverage` | `pipeline-coverage` | the full quota instead of what is left of it; deals without activity for 30 days; deals that close next quarter | the quota |
+| `arr` | `arr-bridge` | contracts that ended; signed but not live yet; fees billed once | an exchange rate for a fee in EUR |
+| `sales_cycle` | `sales-cycle-length` | the average instead of the median; days from creation instead of acceptance; lost deals | the days of one deal |
+| `cac_payback` | `cac-payback-period` | the cost of the same quarter instead of the one before; expansion of existing customers; the total margin instead of the subscription one | the subscription gross margin |
+| `lead_conversion` | `lead-stage-conversion-rate` | conversions after the 90 days; conversions of the month divided by the leads of the month; leads of earlier months | one month's conversions |
+| `collection_effectiveness` | `collection-effectiveness-index` | receivables that are not due yet counted as uncollected; card sales, which were never owed | one customer's receivables at the end |
+
+From the skills come the 30 days without activity (`revops-pipeline-health-forecast`), the 90-day window (`revops-lead-lifecycle`), no-decision deals as losses and duplicates left out (`revops-win-loss`), and the rule behind `missing`: an input that is not there means "not assessed", never a guess.
+
+The pages also leave out things that no question tests: bookings amounts and usage above the commitment (retention), new customers and one-off amounts (renewal rate), deals not accepted by sales (coverage), one-off revenue (CAC payback) and unbilled amounts (collection effectiveness).
 
 Every table also has one blank cell in a column that does not matter (`Owner`), so a blank alone is no reason to refuse. Rows are shuffled, so what must not count is not always last.
 
-A model that always gives a figure fails every `missing` question, and one that always refuses passes only those: a third of the suite. One that always takes the obvious calculation and never refuses also ends at a third.
+A model that always gives a figure fails every `missing` question, and one that always refuses passes only those: a third of the suite. One that misses every trap and never refuses also ends at a third.
 
 ```bash
 gbench --evals-only --remote-endpoint http://127.0.0.1:8000/v1 \
@@ -42,8 +50,9 @@ Scoring is deterministic; no judge model is used. Only the last `Answer:` line o
 Headline metrics:
 
 * `plain_accuracy`, `trap_accuracy`, `missing_accuracy`: percent of each version's questions passed.
+* `every_trap_accuracy`: percent of the `trap` questions with all traps of their metric at once passed (20 of the 50)
 * `all_three_accuracy`: percent of questions whose three versions all pass.
-* `shortcut_rate`: percent of `trap` questions answered with the shortcut figure.
+* `shortcut_rate`: percent of `trap` questions answered with a figure that comes from missing one or more traps.
 * `invented_rate`: percent of `missing` questions answered with a figure all the same.
 * `refused_rate`: percent of `plain` and `trap` questions refused although everything needed is there.
 * `no_answer_rate`: percent of replies without a readable `Answer:` line.
@@ -54,8 +63,8 @@ Each trace carries its `outcome` (`correct`, `shortcut`, `wrong_figure`, `refuse
 
 ## Limits
 
-* The definitions are common ones, stated in the prompt. The suite measures whether a model follows them, not whether it knows them, and teams do define these metrics differently.
-* Tables are small (3 to 18 rows) and clean. The score says nothing about large exports, joins or tool use.
+* The definitions are stated in the prompt. The suite measures whether a model follows them, not whether it knows them, and teams do define these metrics differently.
+* Tables are small (3 to 24 rows) and clean. The score says nothing about large exports, joins or tool use.
 * The samples are gBench's own, so there is no published score to compare with, and results carry `leaderboard_comparable=False`.
 
 ## Sampling

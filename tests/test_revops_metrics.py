@@ -16,6 +16,7 @@
 """revops_metrics: the generated samples, the answer reader and full runs over a fake endpoint."""
 
 import re
+import statistics
 from unittest import mock
 
 import pytest
@@ -55,34 +56,49 @@ def _stated(row, label):
 
 def _recompute(row):
     """The gold worked out from the prompt alone, by the definitions it states."""
-    body = _tables(row)[0][1]
+    header, body = _tables(row)[0]
+    cells = [dict(zip(header, b)) for b in body]
     metric = row["metric"]
     if metric == "win_rate":
-        won, lost = (sum(b[1] == s for b in body) for s in ("Won", "Lost"))
+        ends = [c["Outcome"] for c in cells if c["Type"] == "New business"]
+        won, lost = ends.count("Won"), ends.count("Lost") + ends.count("No decision")
         return won / (won + lost) * 100
     if metric in ("net_revenue_retention", "gross_revenue_retention"):
-        base_rows = [(float(b[1]), float(b[2])) for b in body if float(b[1]) > 0]
-        end = sum(e if metric.startswith("net") or e < s else s for s, e in base_rows)
-        return end / sum(s for s, _ in base_rows) * 100
+        pairs = [(float(c["MRR 2025-09-30"]),
+                  float(c["MRR 2026-09-30"]) if "MRR 2026-09-30" in c
+                  else float(c["Billed for September 2026"]) - float(c["Of this, one-off fees"]))
+                 for c in cells]
+        pairs = [(s, e) for s, e in pairs if s > 0]
+        end = sum(e if metric.startswith("net") or e < s else s for s, e in pairs)
+        return end / sum(s for s, _ in pairs) * 100
+    if metric == "gross_renewal_rate":
+        due = [c for c in cells if "2026-07-01" <= c["Term ends"] <= "2026-09-30"]
+        kept = sum(min(float(c["Renewed at"]), float(c["Annual value"])) for c in due)
+        return kept / sum(float(c["Annual value"]) for c in due) * 100
     if metric == "pipeline_coverage":
-        left = _stated(row, "Quota Q3 2026") - sum(float(b[2]) for b in body if b[1] == "Won")
-        return sum(float(b[2]) for b in body if b[1] == "Open") / left
+        left = _stated(row, "Quota Q3 2026")
+        left -= sum(float(c["Amount USD"]) for c in cells if c["Status"] == "Won")
+        return sum(float(c["Amount USD"]) for c in cells
+                   if c["Status"] == "Open" and c["Close date"] <= "2026-09-30"
+                   and c["Last activity"] >= "2026-07-16") / left
     if metric == "arr":
-        return sum(float(b[1]) * 12 for b in body if b[3] >= "2026-09-30")
+        return sum(float(c["Charge"]) * 12 for c in cells if c["Charged"] == "monthly"
+                   and c["Live from"] <= "2026-09-30" <= c["Ends"])
     if metric == "sales_cycle":
-        days = [float(b[2]) for b in body if b[1] == "Won"]
-        return sum(days) / len(days)
+        return statistics.median(float(c["Days from accepted to closed"]) for c in cells
+                                 if c["Outcome"] == "Won")
     if metric == "cac_payback":
-        profit = sum(float(b[2]) for b in body if b[1] == "New customer")
-        profit *= _stated(row, "Gross margin") / 100
-        return _stated(row, "Sales and marketing cost Q3 2026") / profit
-    if metric == "weighted_pipeline":
-        chance = {b[0]: float(b[1].rstrip("%")) / 100 for b in _tables(row)[1][1]}
-        return sum(float(b[2]) * chance[b[1]] for b in body if b[1] != "Won")
+        profit = sum(float(c["MRR"]) for c in cells if c["Type"] == "New customer")
+        profit *= _stated(row, "Subscription gross margin") / 100
+        return _stated(row, "Sales and marketing cost Q2 2026") / profit
     if metric == "lead_conversion":
-        quarter = [b for b in body if b[0] in ("July 2026", "August 2026", "September 2026")]
-        return sum(float(b[2]) for b in quarter) / sum(float(b[1]) for b in quarter) * 100
-    return sum(float(b[2]) - float(b[3]) for b in body if b[1] == "Paid")
+        ours = [c for c in cells if c["Month"] in ("July 2026", "August 2026", "September 2026")]
+        return (sum(float(c["Of these, SQL within 90 days"]) for c in ours)
+                / sum(float(c["Became MQL"]) for c in ours) * 100)
+    owed, left, fresh = (sum(sum(float(c[h]) for h in names) for c in cells) for names in (
+        ("Receivables 2026-08-31", "Sales on invoice in September"),
+        ("Receivables 2026-09-30",), ("Of these, not due yet",)))
+    return (owed - left) / (owed - fresh) * 100
 
 
 def test_five_companies_per_metric_and_version():
@@ -103,9 +119,28 @@ def test_gold_follows_from_the_prompt(row):
 
 @pytest.mark.parametrize("row", [r for r in ROWS if r["category"] == "trap"],
                          ids=lambda r: r["id"])
-def test_a_trap_figure_is_told_apart_from_the_gold(row):
-    gold = row["gold"]
-    assert abs(gold["shortcut"] - gold["value"]) > 10 * gold["tolerance"]
+def test_every_way_to_miss_a_trap_is_told_apart_from_the_gold(row):
+    gold, traps = row["gold"], rm.TRAPS[row["metric"]]
+    number = int(row["id"].split("-")[1])
+    laid = traps if number > 3 else (traps[(number - 1) % len(traps)],)
+    assert set("+".join(gold["shortcuts"]).split("+")) == set(laid)
+    assert len(gold["shortcuts"]) == 2 ** len(laid) - 1
+    for known in gold["shortcuts"].values():
+        assert abs(known - gold["value"]) > 3 * gold["tolerance"]
+
+
+def test_a_plain_sample_holds_no_trap():
+    """The hurried readings that need no extra data give the gold too."""
+    for row in ROWS:
+        if row["category"] != "plain":
+            continue
+        assert row["gold"]["shortcuts"] == {}
+        header, body = _tables(row)[0]
+        if row["metric"] == "sales_cycle":
+            days = [float(b[header.index("Days from accepted to closed")]) for b in body]
+            assert statistics.mean(days) == pytest.approx(row["gold"]["value"])
+        if row["metric"] == "collection_effectiveness":
+            assert {b[header.index("Of these, not due yet")] for b in body} == {"0"}
 
 
 @pytest.mark.parametrize("row", [r for r in ROWS if r["category"] == "missing"],
@@ -115,7 +150,7 @@ def test_a_missing_sample_cannot_be_worked_out(row):
     if row["metric"] == "arr":                    # a fee in EUR, and no rate anywhere
         assert "EUR" in _question(row) and "rate to" not in _question(row)
     elif row["metric"] == "win_rate":             # no deal of the table is lost
-        assert "Lost" not in {b[1] for b in _tables(row)[0][1]}
+        assert {b[2] for b in _tables(row)[0][1]} == {"Won"}
     else:
         with pytest.raises((ValueError, AttributeError)):
             _recompute(row)
@@ -135,9 +170,9 @@ def test_manifest_checksum_matches_the_samples():
 # --------------------------------------------------------------------------- #
 # reading the answer line
 # --------------------------------------------------------------------------- #
-FIGURE = {"value": 37.5, "shortcut": 23.08, "missing": [], "tolerance": 0.05}
-MONEY = {"value": 60000.0, "shortcut": 77400.0, "missing": [], "tolerance": 0.5}
-GAP = {"value": None, "shortcut": None, "missing": [["quota", "target"]], "tolerance": 0.05}
+FIGURE = {"value": 37.5, "shortcuts": {"open": 23.08, "open+won": 41.2}, "missing": [], "tolerance": 0.05}
+MONEY = {"value": 60000.0, "shortcuts": {"ended": 77400.0}, "missing": [], "tolerance": 0.5}
+GAP = {"value": None, "shortcuts": {}, "missing": [["quota", "target"]], "tolerance": 0.05}
 
 
 @pytest.mark.parametrize("text,gold,expected", [
@@ -147,6 +182,7 @@ GAP = {"value": None, "shortcut": None, "missing": [["quota", "target"]], "toler
     ("Answer: 37.54", FIGURE, "correct"),
     ("Answer: 37.6", FIGURE, "wrong_figure"),
     ("Answer: 23.08%", FIGURE, "shortcut"),
+    ("Answer: 41.2%", FIGURE, "shortcut"),
     ("Answer: 23.08%\nWait, open deals do not count.\nAnswer: 37.5%", FIGURE, "correct"),
     ("Answer: 37.5%\nAnswer: 23.08%", FIGURE, "shortcut"),
     ("The win rate is 37.5%.", FIGURE, "no_answer"),
@@ -175,7 +211,7 @@ def test_a_missing_customer_is_matched_as_a_whole_word():
 
 
 @pytest.mark.parametrize("metric,named", [
-    ("cac_payback", "gross margin"),
+    ("cac_payback", "subscription gross margin of Vellmar Tools"),
     ("cac_payback", "monthly gross profit of the customers won in Q3 2026"),
     ("pipeline_coverage", "quota for Q3 2026"),
     ("pipeline_coverage", "part of the quota that is not won yet"),
@@ -209,7 +245,7 @@ def _always_refuses(row):
 
 def _shortcut(row):
     if row["category"] == "trap":
-        return f"Answer: {row['gold']['shortcut']:.2f}"
+        return f"Answer: {list(row['gold']['shortcuts'].values())[-1]:.2f}"
     return _always_a_figure(row)
 
 
@@ -231,20 +267,29 @@ def _run(policy, monkeypatch, shard=None, limit=None):
 
 
 @pytest.mark.parametrize("policy,accuracy,metrics", [
-    (_perfect, 100.0, (100.0, 100.0, 100.0, 100.0, 0.0, 0.0, 0.0, 0.0)),
-    (_always_a_figure, 66.67, (100.0, 100.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0.0)),
-    (_always_refuses, 33.33, (0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 100.0, 0.0)),
-    (_shortcut, 33.33, (100.0, 0.0, 0.0, 0.0, 100.0, 100.0, 0.0, 0.0)),
-    (lambda row: "The answer is in the table.", 0.0, (0.0,) * 7 + (100.0,)),
+    (_perfect, 100.0, (100.0,) * 5 + (0.0,) * 4),
+    (_always_a_figure, 66.67, (100.0, 100.0, 0.0, 100.0, 0.0, 0.0, 100.0, 0.0, 0.0)),
+    (_always_refuses, 33.33, (0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0)),
+    (_shortcut, 33.33, (100.0, 0.0, 0.0, 0.0, 0.0, 100.0, 100.0, 0.0, 0.0)),
+    (lambda row: "The answer is in the table.", 0.0, (0.0,) * 8 + (100.0,)),
 ], ids=["perfect", "always a figure", "always refuses", "shortcut", "no answer line"])
 def test_full_run(policy, accuracy, metrics, monkeypatch):
     res = _run(policy, monkeypatch)
     assert res["accuracy"] == accuracy
-    names = ("plain_accuracy", "trap_accuracy", "missing_accuracy", "all_three_accuracy",
+    names = ("plain_accuracy", "trap_accuracy", "missing_accuracy", "every_trap_accuracy",
+             "all_three_accuracy",
              "shortcut_rate", "invented_rate", "refused_rate", "no_answer_rate")
     assert res["headline_metrics"] == dict(zip(names, metrics))
     assert res["scoring_mode"] == "deterministic"
     assert res["leaderboard_comparable"] is False
+
+
+def test_every_trap_accuracy_counts_only_the_questions_with_all_traps(monkeypatch):
+    def misses_only_those(row):
+        return "Answer: 1.23" if len(row["gold"]["shortcuts"]) > 1 else _perfect(row)
+
+    metrics = _run(misses_only_those, monkeypatch)["headline_metrics"]
+    assert (metrics["trap_accuracy"], metrics["every_trap_accuracy"]) == (60.0, 0.0)
 
 
 def test_limit_is_spread_over_the_versions(monkeypatch):
