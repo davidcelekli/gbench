@@ -61,6 +61,10 @@ Each trace carries its `outcome` (`correct`, `shortcut`, `wrong_figure`, `refuse
 
 `--eval-limit` samples evenly across the three versions; `all_three_accuracy` counts only questions with all three versions in the run. Merging shards (`--merge`) counts it again over all of them.
 
+## How sure a score is
+
+The 150 samples are not 150 independent questions: three versions share one question, and the five questions of a metric fail in similar ways. So the summary prints no 95% interval for this suite, and the interval and p-value of `gbench --compare` are too optimistic here, because it counts every sample as a question of its own. To compare two models, take the difference per metric and use the ten differences as the observations, for example with a paired t interval (9 degrees of freedom) or a sign-flip test. With five questions per metric, no single metric score says much.
+
 ## Limits
 
 * The definitions are stated in the prompt. The suite measures whether a model follows them, not whether it knows them, and teams do define these metrics differently.
