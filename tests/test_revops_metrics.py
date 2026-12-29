@@ -267,17 +267,17 @@ def _run(policy, monkeypatch, shard=None, limit=None):
 
 
 @pytest.mark.parametrize("policy,accuracy,metrics", [
-    (_perfect, 100.0, (100.0,) * 5 + (0.0,) * 4),
-    (_always_a_figure, 66.67, (100.0, 100.0, 0.0, 100.0, 0.0, 0.0, 100.0, 0.0, 0.0)),
-    (_always_refuses, 33.33, (0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0)),
-    (_shortcut, 33.33, (100.0, 0.0, 0.0, 0.0, 0.0, 100.0, 100.0, 0.0, 0.0)),
-    (lambda row: "The answer is in the table.", 0.0, (0.0,) * 8 + (100.0,)),
+    (_perfect, 100.0, (100.0,) * 6 + (0.0,) * 4),
+    (_always_a_figure, 66.67, (100.0, 100.0, 0.0, 100.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0.0)),
+    (_always_refuses, 33.33, (0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 100.0, 0.0)),
+    (_shortcut, 33.33, (100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 100.0, 100.0, 0.0, 0.0)),
+    (lambda row: "The answer is in the table.", 0.0, (0.0,) * 9 + (100.0,)),
 ], ids=["perfect", "always a figure", "always refuses", "shortcut", "no answer line"])
 def test_full_run(policy, accuracy, metrics, monkeypatch):
     res = _run(policy, monkeypatch)
     assert res["accuracy"] == accuracy
     names = ("plain_accuracy", "trap_accuracy", "missing_accuracy", "every_trap_accuracy",
-             "all_three_accuracy",
+             "all_three_accuracy", "paired_accuracy",
              "shortcut_rate", "invented_rate", "refused_rate", "no_answer_rate")
     assert res["headline_metrics"] == dict(zip(names, metrics))
     assert res["scoring_mode"] == "deterministic"
@@ -290,6 +290,14 @@ def test_every_trap_accuracy_counts_only_the_questions_with_all_traps(monkeypatc
 
     metrics = _run(misses_only_those, monkeypatch)["headline_metrics"]
     assert (metrics["trap_accuracy"], metrics["every_trap_accuracy"]) == (60.0, 0.0)
+
+
+def test_paired_accuracy_leaves_the_trap_version_out(monkeypatch):
+    def misses_every_trap(row):
+        return "Answer: 1.23" if row["category"] == "trap" else _perfect(row)
+
+    metrics = _run(misses_every_trap, monkeypatch)["headline_metrics"]
+    assert (metrics["all_three_accuracy"], metrics["paired_accuracy"]) == (0.0, 100.0)
 
 
 def test_limit_is_spread_over_the_versions(monkeypatch):

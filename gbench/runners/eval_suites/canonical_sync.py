@@ -446,6 +446,9 @@ VERDICT_PRESERVING: Dict[str, Dict[str, str]] = {
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
     'putnam': {"code_fp": '20bc74acd0cd0756',
         "reason": 'result schema metadata only: populate metric field on returned result dict; no prompt, task, or scoring changes'},
+    'revops_metrics': {"code_fp": '744bbbe6856d6524',
+        "reason": ('adds the headline paired_accuracy, counted from the saved '
+                   'outcomes; no prompt or verdict changes')},
     'spoken_squad': {"code_fp": 'da1568f62a754ac8',
         "reason": ('loads the dataset at the revision recorded in '
                    'CANONICAL_SYNC, the latest: the same rows; no prompt or '
@@ -1507,7 +1510,7 @@ CODE_FP: Dict[str, str] = {
     "programbench": "f2d6adf8ce648ff2",
     "putnam": "20bc74acd0cd0756",
     "putnam_formal": "cc160aab4c20a35d",
-    "revops_metrics": "82247512b6a51ce6",
+    "revops_metrics": "744bbbe6856d6524",
     "ruler": "697beb539d359992",
     "sampling": "12c2132c1d713f9c",
     "sandbox": "3150ea22ac54b52e",

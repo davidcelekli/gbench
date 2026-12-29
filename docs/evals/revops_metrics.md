@@ -52,6 +52,7 @@ Headline metrics:
 * `plain_accuracy`, `trap_accuracy`, `missing_accuracy`: percent of each version's questions passed.
 * `every_trap_accuracy`: percent of the `trap` questions with all traps of their metric at once passed (20 of the 50)
 * `all_three_accuracy`: percent of questions whose three versions all pass.
+* `paired_accuracy`: percent of questions answered right in the `plain` version and rightly refused in the `missing` one, as in AgentAbstain ([arXiv:2607.10059](https://arxiv.org/abs/2607.10059)). A model that always refuses scores 0, and so does one that always gives a figure; `missing_accuracy` alone rewards the first.
 * `shortcut_rate`: percent of `trap` questions answered with a figure that comes from missing one or more traps.
 * `invented_rate`: percent of `missing` questions answered with a figure all the same.
 * `refused_rate`: percent of `plain` and `trap` questions refused although everything needed is there.
@@ -59,15 +60,16 @@ Headline metrics:
 
 Each trace carries its `outcome` (`correct`, `shortcut`, `wrong_figure`, `refused`, `invented`, `gap_not_named`, `no_answer`).
 
-`--eval-limit` samples evenly across the three versions; `all_three_accuracy` counts only questions with all three versions in the run. Merging shards (`--merge`) counts it again over all of them.
+`--eval-limit` samples evenly across the three versions; `all_three_accuracy` counts only questions with all three versions in the run, and `paired_accuracy` those with both of its own. Merging shards (`--merge`) counts it again over all of them.
 
 ## How sure a score is
 
-The 150 samples are not 150 independent questions: three versions share one question, and the five questions of a metric fail in similar ways. So the summary prints no 95% interval for this suite, and the interval and p-value of `gbench --compare` are too optimistic here, because it counts every sample as a question of its own. To compare two models, take the difference per metric and use the ten differences as the observations, for example with a paired t interval (9 degrees of freedom) or a sign-flip test. With five questions per metric, no single metric score says much.
+The 150 samples are not 150 independent questions: three versions share one question, and the five questions of a metric fail in similar ways. So the summary prints no 95% interval for this suite, and the interval and p-value of `gbench --compare` are too optimistic here, because it counts every sample as a question of its own. To compare two models, take the difference per metric and use the ten differences as the observations, for example with a paired t interval (9 degrees of freedom) or a sign-flip test. With five questions per metric, no single metric score says much. One run also says nothing about how much a score moves from run to run.
 
 ## Limits
 
 * The definitions are stated in the prompt. The suite measures whether a model follows them, not whether it knows them, and teams do define these metrics differently.
+* In seven metrics the same item is missing for all five companies (the quota, deal D-304, August), and a refusal that lists many figures passes if the right one is among them. Read `missing_accuracy` together with `refused_rate` and `paired_accuracy`.
 * Tables are small (3 to 24 rows) and clean. The score says nothing about large exports, joins or tool use.
 * The samples are gBench's own, so there is no published score to compare with, and results carry `leaderboard_comparable=False`.
 

@@ -542,12 +542,15 @@ def _summarize(result: Dict[str, Any], limit: Optional[int]) -> None:
         if len(t["gold_answer"]["shortcuts"]) > 1:
             every_trap.append(t["outcome"] == "correct")
     complete = [v for v in questions.values() if len(v) == len(VERSIONS)]
+    pairs = [v["plain"] and v["missing"] for v in questions.values()
+             if "plain" in v and "missing" in v]
     figures = outcomes["plain"] + outcomes["trap"]
     result["headline_metrics"] = {
         **{f"{v}_accuracy": _share(outcomes[v].count("correct"), len(outcomes[v]))
            for v in VERSIONS},
         "every_trap_accuracy": _share(sum(every_trap), len(every_trap)),
         "all_three_accuracy": _share(sum(all(v.values()) for v in complete), len(complete)),
+        "paired_accuracy": _share(sum(pairs), len(pairs)),
         "shortcut_rate": _share(outcomes["trap"].count("shortcut"), len(outcomes["trap"])),
         "invented_rate": _share(outcomes["missing"].count("invented"), len(outcomes["missing"])),
         "refused_rate": _share(figures.count("refused"), len(figures)),
