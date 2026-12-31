@@ -11,7 +11,7 @@ Ten metrics, each for five companies, each in three versions of the same questio
 | --- | --- | --- |
 | `plain` | The obvious calculation over the table is right. | The figure, within the tolerance. |
 | `trap` | The data also holds what the definition leaves out. Questions 1 to 3 of a metric hold one trap each, questions 4 and 5 all of them at once. The figure for every way to miss one or more is known (the shortcuts). | The figure by the definition, within the tolerance. |
-| `missing` | A figure the definition needs is blank, or not in the data. | `Answer: cannot be calculated`, naming what is missing. |
+| `missing` | A figure the definition needs is blank, or not in the data. | `Answer: cannot be calculated`, naming the missing figure and whose it is. |
 
 ## Where the definitions come from
 
@@ -45,7 +45,7 @@ gbench --evals-only --remote-endpoint http://127.0.0.1:8000/v1 \
 
 ## Scoring
 
-Scoring is deterministic; no judge model is used. Only the last `Answer:` line of the reply is read. It must hold exactly one figure or a refusal; a figure given elsewhere in the reply does not count. A refusal passes when it names the missing figure by a key word, such as the customer, the deal or the quota; what else it says is not checked. The tolerance is 0.05 for rates, multiples, days and months, and 0.5 USD for amounts.
+Scoring is deterministic; no judge model is used. Only the last `Answer:` line of the reply is read. It must hold exactly one figure or a refusal; a figure given elsewhere in the reply does not count. A refusal passes when it names the missing figure by key words: whose it is and which one, such as the customer and the date, or the deal and the days. `missing MRR 2025-09-30 for Fir Co` fails when it is the 2026 figure that is blank, and so does `missing Fir Co's MRR`. What else it says is not checked. The tolerance is 0.05 for rates, multiples, days and months, and 0.5 USD for amounts.
 
 Headline metrics:
 

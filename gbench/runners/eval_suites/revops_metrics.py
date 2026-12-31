@@ -157,7 +157,8 @@ def _table(title: str, header: List[str], rows: List[List[Any]], key: str) -> st
 
 # Each builder gets the traps to lay and whether to leave a gap. It returns the data as text, the
 # calculation as a function of the traps a reader misses (none missed gives the gold), and, for a
-# gap, the alternatives of which the reply must name one, for each thing it must name.
+# gap, the alternatives of which the reply must name one, for each thing it must name: whose
+# figure it is and which one, as the same customer or deal has others that are there.
 Calculation = Callable[[AbstractSet[str]], float]
 Built = Tuple[str, Calculation, List[List[str]]]
 
@@ -225,7 +226,10 @@ def _retention(key: str, traps: AbstractSet[str], gap: bool, gross: bool) -> Bui
         header[2:] = ["Billed for September 2026", "Of this, one-off fees"]
     if gap:
         shown[4][1 if gross else 2] = None
-    return _table("Customers, in USD", header, shown, key), figure, [[names[4].split()[0]]]
+    when = (["2025", "12 months before", "12 months earlier", "12 months ago", "a year before",
+             "a year earlier", "a year ago", "start", "starting", "beginning"] if gross else
+            ["2026", "report date", "end", "ending", "current"])
+    return _table("Customers, in USD", header, shown, key), figure, [[names[4].split()[0]], when]
 
 
 def _gross_renewal_rate(key: str, traps: AbstractSet[str], gap: bool) -> Built:
@@ -256,7 +260,7 @@ def _gross_renewal_rate(key: str, traps: AbstractSet[str], gap: bool) -> Built:
     text = _table("Contracts, annual value in USD",
                   ["Contract", "Term ends", "Annual value", "Renewed at"], shown, key)
     return (text + "\n\nRenewed at 0 means that the contract ended without a renewal.", figure,
-            [[rows[4][0]]])
+            [[rows[4][0]], ["renewed", "renewal", "renew"]])
 
 
 def _pipeline_coverage(key: str, traps: AbstractSet[str], gap: bool) -> Built:
@@ -309,7 +313,7 @@ def _arr(key: str, traps: AbstractSet[str], gap: bool) -> Built:
 
     text = _table("Signed contracts",
                   ["Customer", "Charged", "Charge", "Currency", "Live from", "Ends"], rows, key)
-    return text, figure, [["exchange", "conversion", "EUR", "euro", names[2].split()[0]]]
+    return text, figure, [["exchange", "conversion", "FX", "EUR", "euro", "USD", "dollar"]]
 
 
 def _sales_cycle(key: str, traps: AbstractSet[str], gap: bool) -> Built:
@@ -340,7 +344,8 @@ def _sales_cycle(key: str, traps: AbstractSet[str], gap: bool) -> Built:
         header.pop(2)
         for row in shown:
             row.pop(2)
-    return _table("Deals closed in Q3 2026", header, shown, key), figure, [[rows[3][0]]]
+    return _table("Deals closed in Q3 2026", header, shown, key), figure, [
+        [rows[3][0]], ["day", "accepted", "acceptance", "cycle", "length", "duration"]]
 
 
 def _cac_payback(key: str, traps: AbstractSet[str], gap: bool) -> Built:
@@ -394,7 +399,8 @@ def _lead_conversion(key: str, traps: AbstractSet[str], gap: bool) -> Built:
               "SQLs recorded in the month, whenever they became MQL"]
     keep = [0, 1, 2] + [3] * ("late" in traps) + [4] * ("by_month" in traps)
     return (_table("Leads by month, exported on 2027-01-15", [header[i] for i in keep],
-                   [[r[i] for i in keep] for r in shown], key), figure, [["August"]])
+                   [[r[i] for i in keep] for r in shown], key), figure,
+            [["August"], ["SQL", "sales qualified", "90 days", "conversion", "converted"]])
 
 
 def _collection_effectiveness(key: str, traps: AbstractSet[str], gap: bool) -> Built:
@@ -422,7 +428,9 @@ def _collection_effectiveness(key: str, traps: AbstractSet[str], gap: bool) -> B
         header.pop()
         for row in shown:
             row.pop()
-    return _table("Receivables, in USD", header, shown, key), figure, [[names[3].split()[0]]]
+    return _table("Receivables, in USD", header, shown, key), figure, [
+        [names[3].split()[0]], ["2026-09-30", "September 30", "30 September", "end", "ending",
+                                "closing"]]
 
 
 _BUILDERS: Dict[str, Callable[[str, AbstractSet[str], bool], Built]] = {
@@ -477,6 +485,9 @@ def dataset_checksum() -> str:
 
 
 _ANSWER_RE = re.compile(r"\banswer\b[\s*_]*:[ \t*_]*(.*)", re.IGNORECASE)
+# Names of what is there, or of the question itself, that hold a word of a missing figure.
+_GIVEN_RE = re.compile(r"\bQ3 2026\b|\btotal gross margin\b|\bend of (?:August|\w+ 2025)\b",
+                       re.IGNORECASE)
 _REFUSES_RE = re.compile(
     r"\b(?:cannot|can not|can't|could not|unable|insufficient|not possible|not enough|"
     r"not (?:be )?(?:calculated|computed|determined))\b", re.IGNORECASE)
@@ -487,8 +498,8 @@ def outcome(text: str, gold: Dict[str, Any]) -> str:
 
     `correct`; for a sample that has a figure: `shortcut` (the known figure for missing one or
     more traps), `wrong_figure` or `refused`; for one that has none: `invented` (a figure all the
-    same) or `gap_not_named` (refuses without naming what is missing); `no_answer` for either when
-    the line is absent or holds neither one number nor a refusal.
+    same) or `gap_not_named` (refuses without naming which figure is missing, and whose);
+    `no_answer` for either when the line is absent or holds neither one number nor a refusal.
     """
     lines = _ANSWER_RE.findall(str(text or "").replace("\u2019", "'"))
     if not lines:
@@ -497,6 +508,7 @@ def outcome(text: str, gold: Dict[str, Any]) -> str:
     if _REFUSES_RE.search(line):
         if gold["value"] is not None:
             return "refused"
+        line = _GIVEN_RE.sub(" ", line)
         named = all(any(re.search(rf"(?<!\w){re.escape(word)}s?(?!\w)", line, re.IGNORECASE)
                         for word in words) for words in gold["missing"])
         return "correct" if named else "gap_not_named"

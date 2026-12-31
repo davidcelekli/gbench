@@ -172,6 +172,7 @@ def test_manifest_checksum_matches_the_samples():
 # --------------------------------------------------------------------------- #
 FIGURE = {"value": 37.5, "shortcuts": {"open": 23.08, "open+won": 41.2}, "missing": [], "tolerance": 0.05}
 MONEY = {"value": 60000.0, "shortcuts": {"ended": 77400.0}, "missing": [], "tolerance": 0.5}
+REFUSAL = "Answer: cannot be calculated, missing {}"
 GAP = {"value": None, "shortcuts": {}, "missing": [["quota", "target"]], "tolerance": 0.05}
 
 
@@ -221,11 +222,49 @@ def test_a_figure_worked_out_from_the_missing_one_names_it_too(metric, named):
     assert rm.outcome(f"Answer: cannot be calculated, missing the {named}", gold) == "correct"
 
 
+@pytest.mark.parametrize("row", [r for r in ROWS if r["category"] == "missing"],
+                         ids=lambda r: r["id"])
+def test_a_refusal_that_names_a_figure_that_is_there_does_not_pass(row):
+    """Every other column of the same customer, deal or month, and every other stated figure."""
+    header, body = _tables(row)[0]
+    blank = [(b[0], header[i]) for b in body for i, cell in enumerate(b[:-1]) if not cell]
+    whose, column = blank[0] if blank else (body[2][0], None)
+    assert len(blank) == (row["metric"] not in ("win_rate", "pipeline_coverage", "arr", "cac_payback"))
+    for name in header[1:]:
+        for text in (f"{name} for {whose}", f"{whose}'s {name}, needed for Q3 2026"):
+            expected = "correct" if name == column else "gap_not_named"
+            assert rm.outcome(REFUSAL.format(text), row["gold"]) == expected, text
+    if row["metric"] == "cac_payback":
+        for text in ("Sales and marketing cost Q2 2026", "Total gross margin, services included"):
+            assert rm.outcome(REFUSAL.format(text), row["gold"]) == "gap_not_named", text
+
+
+@pytest.mark.parametrize("sample,named,expected", [
+    ("net_revenue_retention-1", "MRR 2025-09-30 for Fir Co", "gap_not_named"),
+    ("net_revenue_retention-1", "MRR 2026-09-30 for Fir Co", "correct"),
+    ("net_revenue_retention-1", "Fir Co's MRR at the end of September 2025", "gap_not_named"),
+    ("net_revenue_retention-1", "Fir Co's MRR at the end of Q3 2026", "correct"),
+    ("net_revenue_retention-1", "Fir Co's MRR on the report date", "correct"),
+    ("net_revenue_retention-1", "Fir Co's MRR", "gap_not_named"),
+    ("gross_revenue_retention-1", "Arbor Co's MRR 12 months before", "correct"),
+    ("gross_revenue_retention-1", "Arbor Co's MRR on the report date", "gap_not_named"),
+    ("gross_renewal_rate-1", "the value C-505 was renewed at", "correct"),
+    ("sales_cycle-1", "the number of days for deal D-304", "correct"),
+    ("arr-1", "Dogwood Co's charge in USD", "correct"),
+    ("lead_conversion-1", "the SQLs of August 2026 within 90 days", "correct"),
+    ("lead_conversion-1", "the MQLs of August 2026", "gap_not_named"),
+    ("collection_effectiveness-1", "Larch Co's receivables at the end", "correct"),
+    ("collection_effectiveness-1", "Larch Co's receivables at the end of August", "gap_not_named"),
+])
+def test_a_refusal_names_the_figure_and_whose_it_is(sample, named, expected):
+    gold = next(r["gold"] for r in ROWS if r["id"] == f"{sample}-missing")
+    assert rm.outcome(REFUSAL.format(named), gold) == expected
+
+
 # --------------------------------------------------------------------------- #
 # full runs over a fake endpoint
 # --------------------------------------------------------------------------- #
 ROW_OF = {_question(r): r for r in ROWS}
-REFUSAL = "Answer: cannot be calculated, missing {}"
 
 
 def _perfect(row):

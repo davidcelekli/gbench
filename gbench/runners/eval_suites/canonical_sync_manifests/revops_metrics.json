@@ -1,7 +1,7 @@
 {
-  "synced": "2026-12-29",
+  "synced": "2026-12-31",
   "upstream": "in-repo (gBench's own samples; definitions and traps follow the metric pages of github.com/davidcelekli/davidc-revops at 2e61196c, MIT, reworded)",
-  "checksum": "sha256:b23deaf61357a442cfd4858d153b3ce14c3d3d2b4e4ff067857506ab1ae8c791 (revops_metrics.dataset_checksum(): every sample)",
+  "checksum": "sha256:573362d4b492ee3f254bfd3e931f5190242b45f6f3b50865d39611f8b94cd768 (revops_metrics.dataset_checksum(): every sample)",
   "dataset": "150 in-repo samples: 10 revenue metrics x 5 invented companies x 3 versions (plain, trap, missing), generated in revops_metrics.py",
-  "method": "one user turn with the definitions of all ten metrics and the data of one; trap samples hold one or all of the metric's traps; deterministic scoring of the last 'Answer:' line: one figure within the metric's tolerance of the gold (0.05, or 0.5 USD), or, for the missing version, a refusal that names the missing figure; leaderboard_comparable=False"
+  "method": "one user turn with the definitions of all ten metrics and the data of one; trap samples hold one or all of the metric's traps; deterministic scoring of the last 'Answer:' line: one figure within the metric's tolerance of the gold (0.05, or 0.5 USD), or, for the missing version, a refusal that names the missing figure and whose it is; leaderboard_comparable=False"
 }
