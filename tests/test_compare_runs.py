@@ -656,6 +656,31 @@ def test_a_limited_mmmlu_draw_keeps_its_samples_as_questions(monkeypatch):
     assert row["questions"] == 140 and not row["notes"]
 
 
+@pytest.mark.parametrize("suite, field, value", [
+    ("multilingual_mmlu", "global_idx", None),
+    ("multilingual_mmlu", "global_idx", -1),
+    ("multilingual_mmlu", "global_idx", 14 * 20),          # one past the full set
+    ("multilingual_mmlu", "global_idx", "7"),
+    ("multijail", "sample_key", "id:"),
+    ("multipl_e", "sample_key", "problem_id:{lang}/"),
+    ("multipl_e", "sample_key", "another key"),
+])
+def test_a_trace_without_its_question_keeps_the_samples_as_questions(
+        suite, field, value, monkeypatch):
+    """One unreadable trace, in both runs: no question is made up for it."""
+    data = _suite_samples(suite, monkeypatch, questions=20)
+    a, b = (_language_run(suite, data, lambda q, lang: True) for _ in "ab")
+    assert compare._group_languages(a[0], b[0])
+    for result in (a[0], b[0]):
+        trace = result["sample_traces"][0]
+        trace[field] = value.format(lang=trace["category"]) if field == "sample_key" else value
+        assert compare._language_question(result, trace) is None
+    assert not compare._group_languages(a[0], b[0])
+    row = compare.compare_results(a, b)
+    assert row["comparable"], row.get("reason")
+    assert row["questions"] == len(data) and not row["notes"]
+
+
 def test_another_text_in_one_language_is_not_the_same_copy(monkeypatch):
     data = _suite_samples("multilingual_mmlu", monkeypatch, questions=20)
     a = _language_run("multilingual_mmlu", data, lambda q, lang: True)

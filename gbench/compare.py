@@ -413,12 +413,14 @@ def _language_question(result: Result, trace: Dict[str, Any]) -> Optional[str]:
     suite = str(result.get("eval_name"))
     key, position, _attempt = _trace_identity(trace)
     if suite == _MMMLU:
-        return None if position is None else str(position // _MMMLU_LANGUAGES)
+        if type(position) is not int or not 0 <= position < _MMMLU_SAMPLES:
+            return None
+        return str(position // _MMMLU_LANGUAGES)
     start = LANGUAGE_COPIES.get(suite)
     if start is None:
         return None
     start = start.format(lang=trace.get("category"))
-    return key[len(start):] if key.startswith(start) else None
+    return (key[len(start):] or None) if key.startswith(start) else None
 
 
 def _is_full_mmmlu(result: Result) -> bool:
@@ -431,17 +433,18 @@ def _group_languages(a: Result, b: Result) -> bool:
     for both runs at once, and without looking at a score."""
     suite = str(a.get("eval_name"))
     if suite == _MMMLU:
-        return _is_full_mmmlu(a) and _is_full_mmmlu(b)
-    if suite not in LANGUAGE_COPIES:
+        if not (_is_full_mmmlu(a) and _is_full_mmmlu(b)):
+            return False
+    elif suite not in LANGUAGE_COPIES:
         return False
     copies = {
         (_language_question(r, t), t.get("category"))
         for r in (a, b) for t in r["sample_traces"]
     }
     questions = {question for question, _language in copies}
-    return None not in questions and (
-        len(copies) >= _MIN_LANGUAGES * len(questions)
-    )
+    if None in questions:
+        return False
+    return suite == _MMMLU or len(copies) >= _MIN_LANGUAGES * len(questions)
 
 
 def _by_question(
