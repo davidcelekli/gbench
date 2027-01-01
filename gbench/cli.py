@@ -1627,8 +1627,11 @@ raised, an unreachable endpoint): not a verdict on the model.
              "--campaign (the larger KV cache lowers max concurrency). Eval and "
              "quality runs default to the model's native window, whatever the "
              "campaign; set this to cap it (e.g. when its KV cache does not fit), "
-             "or pass -1 to let vLLM fit the window to GPU memory. A positive value "
-             "must exceed --max-output-tokens.",
+             "or pass -1 to let vLLM fit the window to GPU memory. For a "
+             "server gbench launches, a positive value must exceed "
+             "--max-output-tokens. With --remote-endpoint, evals and quality size "
+             "requests by it when /v1/models lists no window, so pass the window the "
+             "endpoint really serves.",
     )
     config_group.add_argument(
         "--gemmaclaw-commit",
@@ -3028,19 +3031,14 @@ def main(argv: Optional[list[str]] = None):
         and _mml > 0
         and not remote
     ):
-        from .smoke import LOGPROB_SUITES
+        from .smoke import COMPLETION_LOGPROB_SUITES
 
-        _logprob_all = LOGPROB_SUITES | {
-            "arc_challenge", "arc_easy", "boolq", "hellaswag", "piqa",
-            "winogrande", "wikitext", "paloma", "long_context_ppl",
-            "truthfulqa_mc",
-        }
         _cand = _expand_selected_suites(
             evals_selected or ["all"],
             getattr(args, "eval_plugins_dir", None),
         )
         _logprob_only_default = bool(_cand) and all(
-            s in _logprob_all for s in _cand
+            s in COMPLETION_LOGPROB_SUITES for s in _cand
         )
     if ((evals_selected or getattr(args, "evals_only", False)) and _mml and _mml > 0
             and not remote

@@ -44,7 +44,8 @@ Every eval result carries, besides its scores and `sample_traces`: `served_model
 it was measured under: temperature, `--max-output-tokens`, thinking, `--eval-limit`, shard,
 `--eval-n-shot`, soft tokens, `--attempt-count`, routed categories, the served id and window, the
 judge and search cascades, the serve settings, the suite's run-shaping env knobs), `scaffold_id`,
-`subject_id`, `gbench` (the commit), `finished_at`, `eval_limit`, `canonical_sync`, and
+`subject_id`, `gbench` (the commit), `finished_at`, `eval_limit`, `canonical_sync`,
+`served_max_model_len_source` when `--max-model-len`, not the endpoint, gave the window, and
 `reused_from` when `--skip-existing` reused it. A run-level flag a suite did not apply is said on
 the result: `max_output_tokens_note`, `attempts.not_applied`, `temperature_applied` /
 `temperature_note`, `thinking_applied` / `thinking_note`, and `shard_applied` /
@@ -135,6 +136,9 @@ difference B-A with a 95% interval, the questions B wins, loses and ties, a p-va
   still be conservative. p-values are
   Holm-adjusted over the suites compared (`p Holm`); intervals are not adjusted. A verdict of
   `higher` needs an adjusted p below 0.05, and an interval, where there is one, without 0.
+  gBench repeats this check over the same suites using only questions both runs fully scored.
+  A suite with no such questions enters the second Holm adjustment with p = 1. If this check
+  changes the verdict for a fully scored suite, its note gives the second adjusted p-value.
 - **Perception Test.** Several questions about one video can succeed or fail together. When
   `perception_test` questions share a video, the test and interval assume independence between
   videos for the fixed set of questions. The scores, N and win counts still count questions.
