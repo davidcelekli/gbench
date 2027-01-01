@@ -38,6 +38,7 @@ import re
 import shutil
 import socket
 import ssl
+import sys
 import threading
 import time
 import urllib.error
@@ -2190,7 +2191,9 @@ NON_RUN_SHAPING_ENV: Dict[str, str] = {
         "GBENCH_MOBILEGYM_WORKERS",
         "GBENCH_MULTIPL_E_IMAGE", "GBENCH_MULTI_SWE_BENCH_AGENT_IMAGE", "GBENCH_MULTI_SWE_REPO_DIR",
         "GBENCH_NESTFUL_FUNC_DIR", "GBENCH_OFFICEQA_DATASET_CSV", "GBENCH_OJBENCH_IMAGE", "GBENCH_OJBENCH_JUDGE_TIMEOUT_S",
-        "GBENCH_OJBENCH_TESTDATA", "GBENCH_OMNIDOCBENCH_IMAGE", "GBENCH_OSWORLD_MODEL_ENDPOINT",
+        "GBENCH_OJBENCH_TESTDATA", "GBENCH_OMNIDOCBENCH_IMAGE", "GBENCH_OMNIDOCBENCH_MEMORY",
+        "GBENCH_OMNIDOCBENCH_TIMEOUT_S", "GBENCH_OMNIDOCBENCH_WORKERS",
+        "GBENCH_OSWORLD_MODEL_ENDPOINT",
         "GBENCH_OSWORLD_VM_DIR", "GBENCH_PREREQS_DIR", "GBENCH_PROGRAMBENCH_IMAGE",
         "GBENCH_PUTNAM_FORMAL_LEAN_IMAGE",
         "GBENCH_PUTNAM_FORMAL_LEAN_PROJECT", "GBENCH_REQUEST_TIMEOUT_S", "GBENCH_RULER_DIR",
@@ -3960,6 +3963,11 @@ async def _replay_or_send(journal: Any, at: Tuple[int, int, int], request: Dict[
         if "chat_template_kwargs" in refused:
             _refuse_thinking_toggle(refused["chat_template_kwargs"])
         return Reply(**saved["reply"])
+    if getattr(journal, "rescore_only", False):
+        raise RuntimeError(
+            f"--rescore-only: reply for position {at} is missing from the journal "
+            f"(refusing to send an inference request to the endpoint)"
+        )
     journal.requested += 1
     reply = await _send_single_request(**request, **transport)
     if reply.text is not None and reply.parser_event != SERVER_PARSER_TEXT_LOST:
@@ -4301,6 +4309,54 @@ def record_shard(result: Dict[str, Any], shard_label: Optional[str]) -> Dict[str
     return result
 
 
+_NON_TTY_PROGRESS_INTERVAL_S: float = 60.0
+
+
+class _NonTtyProgressLogger:
+    """Emit periodic newline progress logs when stderr is not a TTY."""
+
+    def __init__(self, eval_name: str, total_count: int) -> None:
+        self.eval_name = eval_name
+        self.total_count = total_count
+        self.start_t = time.monotonic()
+        self.last_log_t = self.start_t
+        self.last_log_n = 0
+        self.log_step = max(1, total_count // 20)
+        isatty = getattr(sys.stderr, "isatty", None)
+        self.enabled = not (callable(isatty) and isatty())
+
+    def maybe_log(self, completed: int, now: Optional[float] = None) -> bool:
+        """Log one progress line on step, interval, or completion."""
+        if not self.enabled or self.total_count <= 0:
+            return False
+        cur_t = time.monotonic() if now is None else now
+        if not (
+            completed == self.total_count
+            or (completed - self.last_log_n) >= self.log_step
+            or (cur_t - self.last_log_t) >= _NON_TTY_PROGRESS_INTERVAL_S
+        ):
+            return False
+        elapsed = cur_t - self.start_t
+        pct = (completed / self.total_count) * 100.0
+        rate = (completed / elapsed) if elapsed > 0 else 0.0
+        remaining = max(0, self.total_count - completed)
+        eta = (remaining / rate) if rate > 0 else 0.0
+        logger.info(
+            "[%s] progress: %d/%d (%.1f%%) | elapsed %.0fs"
+            " | %.2f/s | eta %.0fs",
+            self.eval_name,
+            completed,
+            self.total_count,
+            pct,
+            max(0.0, elapsed),
+            rate,
+            eta,
+        )
+        self.last_log_t = cur_t
+        self.last_log_n = completed
+        return True
+
+
 async def _run_suite_async(
     eval_name: str,
     model_name: str,
@@ -4549,6 +4605,7 @@ async def _run_suite_async(
     #: errors: left out of the score, counted and named, never the model's outcome.
     harness_errors: Dict[int, Tuple[str, Dict[str, str]]] = {}
 
+    progress_log = _NonTtyProgressLogger(eval_name, total_count)
     with tqdm(total=total_count, desc=f"Eval [{eval_name.upper()}]") as pbar:
         async def _fetch_sample(idx, messages, gold_answer, sample_extra_payload):
             """One sample, under the protocol's per-sample wall clock when it sets one."""
@@ -4886,6 +4943,7 @@ async def _run_suite_async(
                     health_counts[health] = health_counts.get(health, 0) + 1
                     completed += 1
                     pbar.update(1)
+                    progress_log.maybe_log(completed)
 
                     if resp_text is None and health == "wall_clock_limit":
                         # The protocol's per-sample wall clock stopped it: a 0, as the reference

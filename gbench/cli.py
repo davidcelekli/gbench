@@ -1748,6 +1748,15 @@ raised, an unreachable endpoint): not a verdict on the model.
              "OFF by default, and it must be on from the first run. Tool-loop suites and suites "
              "with their own request loop or harness are not covered.",
     )
+    output_group.add_argument(
+        "--rescore-only",
+        action="store_true",
+        default=False,
+        help="Offline journal replay: claim saved replies from --results-dir or GBENCH_REUSE_ROOT "
+             "(matching suite and model across hosts/commits, copying instead of moving the "
+             "source journal) and run scoring without launching or querying any model endpoint. "
+             "Implies --resume-samples; fails fast if any reply is missing from the journal.",
+    )
 
     # Execution options
     exec_group = parser.add_argument_group("Execution")
@@ -1980,7 +1989,8 @@ def get_config_from_args(args: argparse.Namespace) -> BenchmarkConfig:
     # Set output options
     config.results_dir = args.results_dir
     config.skip_existing = args.skip_existing
-    config.resume_samples = args.resume_samples
+    config.resume_samples = args.resume_samples or args.rescore_only
+    config.rescore_only = args.rescore_only
     config.dry_run = args.dry_run
     config.gpu_memory_utilization = args.gpu_memory_utilization
     if abs(float(args.gpu_memory_utilization) - 0.90) > 1e-9:
@@ -2215,7 +2225,7 @@ def get_models_from_args(args: argparse.Namespace) -> list:
 def get_formats_from_args(args: argparse.Namespace) -> list:
     """The formats to test: [REMOTE] with --remote-endpoint, else [HF] (the HuggingFace
     checkpoint, the only format gbench serves; main() refuses --format gguf/both)."""
-    if getattr(args, "remote_endpoint", None):
+    if getattr(args, "remote_endpoint", None) or getattr(args, "rescore_only", False):
         return [ModelFormat.REMOTE]
     return [ModelFormat.HF]
 
@@ -3078,6 +3088,7 @@ def main(argv: Optional[list[str]] = None):
         _planned_suites.append("custom_jsonl")
     if not remote and not getattr(args, "stage_to_gcs", None) \
             and not getattr(args, "preflight", False) \
+            and not getattr(args, "rescore_only", False) \
             and not getattr(args, "tool_call_parser", None):
         from .runners.eval_suites import suite_requires_tool_calling
         _needs = [s for s in _planned_suites if suite_requires_tool_calling(s)]
@@ -3106,6 +3117,7 @@ def main(argv: Optional[list[str]] = None):
     # `--reasoning-parser none` states that the model has none.
     if not remote and not getattr(args, "stage_to_gcs", None) \
             and not getattr(args, "preflight", False) \
+            and not getattr(args, "rescore_only", False) \
             and getattr(args, "eval_thinking", False) \
             and not getattr(args, "reasoning_parser", None) \
             and (_planned_suites or getattr(args, "quality", False)
@@ -3161,6 +3173,8 @@ def main(argv: Optional[list[str]] = None):
         if _smoke and getattr(args, "resume_samples", False):
             parser.error("--resume-samples cannot be combined with --smoke: a smoke run checks "
                          "the harness as it is now and replays no reply")
+        if _smoke and getattr(args, "rescore_only", False):
+            parser.error("--rescore-only cannot be combined with --smoke")
         if (_smoke or (_parallel or 1) > 1) and not _evals_only(args):
             parser.error("--smoke and --parallel-suites run eval suites only, and this run also "
                          "selects performance pillars (--campaign / --input-lengths / "
@@ -4054,7 +4068,7 @@ def _run(args, parser, flat_evals, planned_suites) -> int:
                 # config.local_endpoint, and stopped when they are done.
                 native_server = None
                 native_ready = native_planned
-                if native_planned and not remote:
+                if native_planned and not remote and not getattr(config, "rescore_only", False):
                     native_server = ServingBenchmarkRunner(config)
                     logger.info("Starting the local vLLM server for quality / Golden Set / evals...")
                     try:
